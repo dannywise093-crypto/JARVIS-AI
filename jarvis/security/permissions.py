@@ -1,5 +1,4 @@
-"""Explicit permission gates for future device actions."""
-
+"""Explicit permission gates for JARVIS capabilities."""
 from dataclasses import dataclass
 
 
@@ -15,6 +14,15 @@ DEFAULT_POLICIES = {
     "send_message": ActionPolicy("send_message", requires_confirmation=True),
     "purchase": ActionPolicy("purchase", requires_confirmation=True),
     "change_security_setting": ActionPolicy("change_security_setting", requires_confirmation=True),
+    "system.status": ActionPolicy("system.status", requires_confirmation=False),
+    "memory.read": ActionPolicy("memory.read", requires_confirmation=False),
+    "response.compose": ActionPolicy("response.compose", requires_confirmation=False),
+    "task.plan": ActionPolicy("task.plan", requires_confirmation=False),
+    "device.apps.open": ActionPolicy("device.apps.open", requires_confirmation=True),
+    "device.apps.list": ActionPolicy("device.apps.list", requires_confirmation=False),
+    "task.prepare": ActionPolicy("task.prepare", requires_confirmation=True),
+    "user.review": ActionPolicy("user.review", requires_confirmation=True),
+    "security.confirm": ActionPolicy("security.confirm", requires_confirmation=True),
 }
 
 
