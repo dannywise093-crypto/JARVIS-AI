@@ -1,4 +1,4 @@
-# JARVIS Architecture — v0.2
+# JARVIS Architecture — v0.4
 
 ## Runtime boundary
 FastAPI is the local control-plane API. The brain currently contains a deterministic conversation engine and a deterministic task planner. These are working foundations, not claims of a trained general-purpose model.
@@ -17,7 +17,7 @@ FastAPI is the local control-plane API. The brain currently contains a determini
 - `POST /chat` — basic conversation endpoint.
 - `POST /tasks/plan` — produce a plan; never executes it.
 
-## Next engineering milestones
+## Android integration boundary\nThe server can validate a package against `JARVIS_ANDROID_ALLOWED_PACKAGES` and prepare a launch request only after explicit confirmation. It does not execute Android intents itself. A native companion must receive the request, show the package/action to the user, and invoke Android APIs through the operating system. The server should remain bound to localhost until authentication and pairing are implemented.\n\n## Next engineering milestones
 - Add persistent task records and task lifecycle states.
 - Add adapter interfaces with allowlists and permission checks.
 - Add Android integration through an explicitly paired local companion.
