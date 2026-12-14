@@ -1,4 +1,6 @@
 """JARVIS HTTP API and local control plane."""
+import os
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -7,14 +9,18 @@ from jarvis.brain.engine import ConversationEngine
 from jarvis.brain.planner import TaskPlanner
 from jarvis.memory.store import MemoryStore
 from jarvis.memory.task_store import TaskStore
+from jarvis.devices.android import AndroidAppRegistry
 from jarvis.security.permissions import is_action_allowed
 
-app = FastAPI(title="JARVIS", version="0.3.1",
+app = FastAPI(title="JARVIS", version="0.4.0",
               description="Danny's modular, local-first personal assistant control plane")
 engine = ConversationEngine()
 planner = TaskPlanner()
 memory = MemoryStore()
 tasks = TaskStore()
+android_apps = AndroidAppRegistry(
+    allowed_packages=os.getenv("JARVIS_ANDROID_ALLOWED_PACKAGES", "").split(",")
+)
 capabilities_registry = CapabilityRegistry()
 capabilities_registry.register("system.status", lambda: "JARVIS control plane is online")
 
@@ -41,9 +47,33 @@ class ActionRequest(BaseModel):
     confirmed: bool = False
 
 
+class AndroidLaunchRequest(BaseModel):
+    package_name: str = Field(min_length=3, max_length=255)
+    confirmed: bool = False
+
+
+@app.get("/android/apps")
+def android_app_allowlist() -> dict:
+    return {"allowed_packages": android_apps.available(),
+            "execution": "not_available_in_server",
+            "note": "The Android companion must perform launches after showing the user the request."}
+
+
+@app.post("/android/launch/prepare")
+def prepare_android_launch(request: AndroidLaunchRequest) -> dict:
+    if not request.confirmed:
+        raise HTTPException(status_code=403, detail="Explicit user confirmation is required")
+    try:
+        return android_apps.prepare_launch(request.package_name)
+    except KeyError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "online", "assistant": "JARVIS", "owner": "Danny", "version": "0.3.1"}
+    return {"status": "online", "assistant": "JARVIS", "owner": "Danny", "version": "0.4.0"}
 
 
 @app.get("/capabilities")
@@ -51,6 +81,7 @@ def capabilities() -> dict:
     return {"installed_adapters": capabilities_registry.available(),
             "available": ["chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
             "planned_adapters": ["voice.input", "voice.output", "device.apps.list", "device.apps.open"],
+            "android_bridge": "launch requests are prepared only; a paired Android companion must display and carry out the request",
             "safety": "Only installed adapters execute. Sensitive actions require explicit confirmation."}
 
 
