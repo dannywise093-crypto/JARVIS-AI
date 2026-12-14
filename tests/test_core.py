@@ -1,4 +1,5 @@
 import pytest
+from fastapi.testclient import TestClient
 
 from jarvis.automation.executor import CapabilityRegistry
 from jarvis.brain.engine import ConversationEngine
@@ -18,6 +19,12 @@ def test_unknown_actions_are_denied():
 def test_sensitive_actions_need_confirmation():
     assert is_action_allowed("delete_file") is False
     assert is_action_allowed("delete_file", confirmed=True) is True
+
+
+def test_namespaced_capability_policy():
+    assert is_action_allowed("system.status") is True
+    assert is_action_allowed("device.apps.open") is False
+    assert is_action_allowed("device.apps.open", confirmed=True) is True
 
 
 def test_planner_returns_inspectable_plan_without_execution():
@@ -58,3 +65,18 @@ def test_task_store_persists_lifecycle(tmp_path):
     updated = store.set_status(task["id"], "completed", {"ok": True})
     assert updated["status"] == "completed"
     assert updated["result"] == {"ok": True}
+
+
+def test_status_action_endpoint_is_live():
+    from jarvis.api.server import app
+    client = TestClient(app)
+    response = client.post("/actions/system.status", json={})
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+
+
+def test_unregistered_action_endpoint_is_blocked():
+    from jarvis.api.server import app
+    client = TestClient(app)
+    response = client.post("/actions/system.shell", json={})
+    assert response.status_code == 403
