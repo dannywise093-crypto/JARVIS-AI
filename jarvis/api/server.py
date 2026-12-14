@@ -9,13 +9,14 @@ from jarvis.memory.store import MemoryStore
 from jarvis.memory.task_store import TaskStore
 from jarvis.security.permissions import is_action_allowed
 
-app = FastAPI(title="JARVIS", version="0.3.0",
+app = FastAPI(title="JARVIS", version="0.3.1",
               description="Danny's modular, local-first personal assistant control plane")
 engine = ConversationEngine()
 planner = TaskPlanner()
 memory = MemoryStore()
 tasks = TaskStore()
 capabilities_registry = CapabilityRegistry()
+capabilities_registry.register("system.status", lambda: "JARVIS control plane is online")
 
 
 class ChatRequest(BaseModel):
@@ -36,9 +37,13 @@ class ExecuteStepRequest(BaseModel):
     confirmed: bool = False
 
 
+class ActionRequest(BaseModel):
+    confirmed: bool = False
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "online", "assistant": "JARVIS", "owner": "Danny", "version": "0.3.0"}
+    return {"status": "online", "assistant": "JARVIS", "owner": "Danny", "version": "0.3.1"}
 
 
 @app.get("/capabilities")
@@ -47,6 +52,17 @@ def capabilities() -> dict:
             "available": ["chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
             "planned_adapters": ["voice.input", "voice.output", "device.apps.list", "device.apps.open"],
             "safety": "Only installed adapters execute. Sensitive actions require explicit confirmation."}
+
+
+@app.post("/actions/{capability}")
+def execute_action(capability: str, request: ActionRequest) -> dict:
+    if not is_action_allowed(capability, confirmed=request.confirmed):
+        raise HTTPException(status_code=403, detail="Action denied by security policy")
+    try:
+        result = capabilities_registry.execute(capability)
+    except KeyError as exc:
+        raise HTTPException(status_code=501, detail=str(exc)) from exc
+    return {"capability": result.capability, "status": result.status, "output": result.output}
 
 
 @app.get("/memory/recent")
@@ -90,10 +106,8 @@ def execute_task_step(task_id: str, request: ExecuteStepRequest) -> dict:
     if step is None:
         raise HTTPException(status_code=404, detail="Step not found in this task")
     capability = step["capability"]
-    if capability in {"task.prepare", "user.review", "security.confirm"} and not request.confirmed:
-        tasks.set_status(task_id, "blocked", {"reason": "Explicit confirmation required"})
-        raise HTTPException(status_code=403, detail="Explicit confirmation required")
     if not is_action_allowed(capability, confirmed=request.confirmed):
+        tasks.set_status(task_id, "blocked", {"reason": "Permission policy denied this capability"})
         raise HTTPException(status_code=403, detail="Action denied by security policy")
     try:
         result = capabilities_registry.execute(capability)
