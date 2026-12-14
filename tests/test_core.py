@@ -1,5 +1,9 @@
+import pytest
+
+from jarvis.automation.executor import CapabilityRegistry
 from jarvis.brain.engine import ConversationEngine
 from jarvis.brain.planner import TaskPlanner
+from jarvis.memory.task_store import TaskStore
 from jarvis.security.permissions import is_action_allowed
 
 
@@ -28,8 +32,29 @@ def test_sensitive_plan_requires_review_and_confirmation():
 
 
 def test_empty_goal_is_rejected():
-    try:
+    with pytest.raises(ValueError):
         TaskPlanner().plan("  ")
-    except ValueError:
-        return
-    raise AssertionError("Expected empty goal to be rejected")
+
+
+def test_capability_registry_requires_explicit_registration():
+    registry = CapabilityRegistry()
+    with pytest.raises(KeyError):
+        registry.execute("system.shell")
+    registry.register("system.status", lambda: "online")
+    assert registry.execute("system.status").output == "online"
+
+
+def test_capability_registration_rejects_duplicates():
+    registry = CapabilityRegistry()
+    registry.register("system.status", lambda: "online")
+    with pytest.raises(ValueError):
+        registry.register("system.status", lambda: "other")
+
+
+def test_task_store_persists_lifecycle(tmp_path):
+    store = TaskStore(str(tmp_path / "tasks.sqlite3"))
+    task = store.create("check status", {"steps": []})
+    assert task["status"] == "planned"
+    updated = store.set_status(task["id"], "completed", {"ok": True})
+    assert updated["status"] == "completed"
+    assert updated["result"] == {"ok": True}
