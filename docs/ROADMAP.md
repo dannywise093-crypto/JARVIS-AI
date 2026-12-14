@@ -19,7 +19,7 @@
 - [ ] Allowlisted app-launch intents
 - [ ] User-approved notification and device integrations
 
-## 0.4 — Connected devices
+## 0.3 — Android integration foundation\n- [x] Allowlisted Android package registry\n- [x] Confirmation-gated launch request preparation\n- [x] Android companion integration contract\n- [ ] Native Android companion app and on-device launch execution\n- [ ] Push-to-talk capture and speech providers\n\n## 0.4 — Connected devices
 - [ ] Desktop companion
 - [ ] Smart-home integration through authenticated protocols
 - [ ] Device registry and pairing
