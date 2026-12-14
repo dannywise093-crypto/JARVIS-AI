@@ -1,1 +1,1 @@
-"""Device integration adapters for JARVIS."""\n
+"""Device integration adapters for JARVIS."""
