@@ -8,18 +8,21 @@
 - [x] Native Android companion connection-check project
 - [x] Central paired-device inventory model and read API
 - [x] Platform adapter interface
+- [x] Short-lived pairing requests and owner approval
+- [x] Per-device random token issuance (in-memory hash only)
 - [ ] Verify latest Python and Android CI runs
 - [ ] Durable device registry and audit event store
 
 ## Phase 2 — Trust and connectivity
-- [ ] Cryptographic device identity and explicit pairing flow
-- [ ] Authenticated session establishment and revocation
-- [ ] Encrypted transport and replay protection
+- [ ] Controller authentication and protected approval screen
+- [ ] Device-token authentication middleware
+- [ ] Cryptographic device identity, token rotation and revocation
+- [ ] Encrypted authenticated transport and replay protection
 - [ ] Device heartbeat and connection health
 - [ ] Permission scopes per device and capability
 
 ## Phase 3 — First real device adapter
-- [ ] Android companion pairing and authenticated bridge
+- [ ] Android companion pairing UI and authenticated bridge
 - [ ] Read-only device status and app inventory through supported Android APIs
 - [ ] User-confirmed app launch
 - [ ] Visible operation history and failure reporting
