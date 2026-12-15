@@ -52,3 +52,26 @@ def test_heartbeat_updates_last_seen():
     registry.register_paired(device())
     result = registry.heartbeat("android-phone-01")
     assert result["last_seen"] is not None
+
+
+def test_registry_persists_devices_across_instances(tmp_path):
+    database = str(tmp_path / "devices.sqlite3")
+    first = DeviceRegistry(database_path=database)
+    first.register_paired(device())
+    second = DeviceRegistry(database_path=database)
+    result = second.get("android-phone-01")
+    assert result["name"] == "Danny phone"
+    assert result["connection_status"] == "offline"
+
+
+def test_heartbeat_marks_device_online():
+    registry = DeviceRegistry(offline_after_seconds=90)
+    registry.register_paired(device())
+    result = registry.heartbeat("android-phone-01")
+    assert result["connection_status"] == "online"
+
+
+def test_old_heartbeat_marks_device_offline():
+    registry = DeviceRegistry(offline_after_seconds=30)
+    registry.register_paired(device(last_seen="2000-01-01T00:00:00+00:00"))
+    assert registry.get("android-phone-01")["connection_status"] == "offline"
