@@ -38,3 +38,10 @@ Each adapter must authenticate its target device, validate every capability and 
 
 ## Not yet implemented
 Durable registry, controller login, device-token authentication middleware, token rotation/revocation, encrypted remote transports, actual Android app launch bridge, Windows/Linux/macOS adapters, network/hardware adapters, audit event store and cross-device workflow execution.
+
+
+## Persistent device manager and connection health
+The device registry stores paired-device identity, platform, adapter name, declared capabilities and last authenticated heartbeat in SQLite. Set `JARVIS_DEVICE_DB_PATH` to choose its database file (default: `data/devices.sqlite3`). Set `JARVIS_DEVICE_OFFLINE_AFTER_SECONDS` to tune the online threshold (default: 90 seconds). A paired device is reported online only while its last authenticated heartbeat is within that window; newly paired devices are offline until their first heartbeat. Restarting JARVIS does not erase the device inventory.
+
+## Concurrent multi-device orchestration
+`MultiDeviceOrchestrator` accepts a bounded batch of explicitly confirmed operations, validates each target device and its declared capability, and dispatches installed adapter handlers concurrently. It returns per-operation success/failure results. It is an orchestration foundation only: real platform adapters and secure transports must be installed before physical-device operations can occur. Each operation is confirmed separately; batch execution does not bypass device permissions.
