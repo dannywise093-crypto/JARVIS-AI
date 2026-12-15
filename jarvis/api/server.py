@@ -15,13 +15,13 @@ from jarvis.devices.models import DeviceRecord
 from jarvis.devices.pairing import PairingManager
 from jarvis.security.permissions import is_action_allowed
 
-app = FastAPI(title="JARVIS", version="0.4.0",
+app = FastAPI(title="JARVIS", version="0.5.0",
               description="Danny's modular, local-first personal assistant control plane")
 engine = ConversationEngine()
 planner = TaskPlanner()
 memory = MemoryStore()
 tasks = TaskStore()
-devices = DeviceRegistry()
+devices = DeviceRegistry(\n    database_path=os.getenv("JARVIS_DEVICE_DB_PATH", "data/devices.sqlite3"),\n    offline_after_seconds=int(os.getenv("JARVIS_DEVICE_OFFLINE_AFTER_SECONDS", "90")),\n)
 pairing = PairingManager(devices)
 android_apps = AndroidAppRegistry(
     allowed_packages=os.getenv("JARVIS_ANDROID_ALLOWED_PACKAGES", "").split(",")
@@ -136,7 +136,7 @@ def prepare_android_launch(request: AndroidLaunchRequest) -> dict:
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "online", "assistant": "JARVIS", "owner": "Danny", "version": "0.4.0"}
+    return {"status": "online", "assistant": "JARVIS", "owner": "Danny", "version": "0.5.0"}
 
 
 @app.get("/capabilities")
