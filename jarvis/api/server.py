@@ -12,6 +12,8 @@ from jarvis.brain.decision import DecisionEngine
 from jarvis.brain.planner import TaskPlanner
 from jarvis.memory.store import MemoryStore
 from jarvis.memory.task_store import TaskStore
+from jarvis.events.store import EventStore
+from jarvis.events.bus import SystemEventBus
 from jarvis.devices.android import AndroidAppRegistry
 from jarvis.devices.registry import DeviceRegistry
 from jarvis.devices.models import DeviceRecord
@@ -25,6 +27,8 @@ planner = TaskPlanner()
 intelligence = IntelligenceCore(planner=planner)
 memory = MemoryStore()
 tasks = TaskStore()
+event_store = EventStore()
+event_bus = SystemEventBus(event_store)
 devices = DeviceRegistry(
     database_path=os.getenv("JARVIS_DEVICE_DB_PATH", "data/devices.sqlite3"),
     offline_after_seconds=int(os.getenv("JARVIS_DEVICE_OFFLINE_AFTER_SECONDS", "90")),
@@ -93,7 +97,12 @@ def request_device_pairing(request: PairingRequest) -> dict:
 @app.post("/pairing/approve")
 def approve_device_pairing(request: PairingApproval) -> dict:
     try:
-        return pairing.approve(request.request_id, request.verification_code)
+        approved = pairing.approve(request.request_id, request.verification_code)
+        event_bus.publish("device.paired", "pairing", {
+            "device_id": approved["device"]["device_id"],
+            "platform": approved["device"]["platform"],
+        })
+        return approved
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
@@ -111,7 +120,13 @@ def device_heartbeat(device_id: str, x_jarvis_device_token: str = Header(default
     if not pairing.authenticate(device_id, x_jarvis_device_token):
         raise HTTPException(status_code=401, detail="Valid paired-device token required")
     try:
-        return devices.heartbeat(device_id)
+        previous = devices.get(device_id)
+        current = devices.heartbeat(device_id)
+        if previous and previous.get("connection_status") != "online":
+            event_bus.publish("device.connected", "device_registry", {
+                "device_id": device_id, "platform": current["platform"],
+            })
+        return current
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -147,6 +162,12 @@ def prepare_android_launch(request: AndroidLaunchRequest) -> dict:
 def system_awareness(task_limit: int = 20) -> dict:
     """Return a bounded, read-only view of JARVIS system state."""
     return awareness.snapshot(task_limit=task_limit)
+
+
+@app.get("/events")
+def recent_system_events(limit: int = 50) -> dict:
+    """Return the durable, newest-first system event timeline."""
+    return {"events": event_store.recent(limit)}
 
 
 @app.get("/health")
@@ -191,7 +212,11 @@ def create_plan(request: PlanRequest) -> dict:
 def create_task(request: PlanRequest) -> dict:
     try:
         plan = planner.plan(request.goal).to_dict()
-        return tasks.create(request.goal.strip(), plan)
+        task = tasks.create(request.goal.strip(), plan)
+        event_bus.publish("task.created", "task_store", {
+            "task_id": task["id"], "goal": task["goal"], "status": task["status"],
+        })
+        return task
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -217,14 +242,19 @@ def execute_task_step(task_id: str, request: ExecuteStepRequest) -> dict:
     capability = step["capability"]
     if not is_action_allowed(capability, confirmed=request.confirmed):
         tasks.set_status(task_id, "blocked", {"reason": "Permission policy denied this capability"})
+        event_bus.publish("task.blocked", "task_store", {"task_id": task_id, "reason": "permission_denied"})
         raise HTTPException(status_code=403, detail="Action denied by security policy")
     try:
         result = capabilities_registry.execute(capability)
     except KeyError as exc:
-        tasks.set_status(task_id, "blocked", {"reason": str(exc)})
+        tasks.set_status(task_id, "blocked", {"reason": "capability_unavailable"})
+        event_bus.publish("task.blocked", "task_store", {"task_id": task_id, "reason": "capability_unavailable"})
         raise HTTPException(status_code=501, detail=str(exc)) from exc
     tasks.set_status(task_id, "completed", {"capability": result.capability,
                                              "status": result.status, "output": result.output})
+    event_bus.publish("task.completed", "task_store", {
+        "task_id": task_id, "capability": result.capability,
+    })
     return tasks.get(task_id)
 
 
