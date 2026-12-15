@@ -11,6 +11,8 @@ from jarvis.memory.store import MemoryStore
 from jarvis.memory.task_store import TaskStore
 from jarvis.devices.android import AndroidAppRegistry
 from jarvis.devices.registry import DeviceRegistry
+from jarvis.devices.models import DeviceRecord
+from jarvis.devices.pairing import PairingManager
 from jarvis.security.permissions import is_action_allowed
 
 app = FastAPI(title="JARVIS", version="0.4.0",
@@ -20,6 +22,7 @@ planner = TaskPlanner()
 memory = MemoryStore()
 tasks = TaskStore()
 devices = DeviceRegistry()
+pairing = PairingManager(devices)
 android_apps = AndroidAppRegistry(
     allowed_packages=os.getenv("JARVIS_ANDROID_ALLOWED_PACKAGES", "").split(",")
 )
@@ -49,9 +52,43 @@ class ActionRequest(BaseModel):
     confirmed: bool = False
 
 
+class PairingRequest(BaseModel):
+    device_id: str = Field(min_length=3, max_length=128)
+    name: str = Field(min_length=1, max_length=100)
+    platform: str = Field(min_length=2, max_length=20)
+    adapter: str = Field(min_length=2, max_length=80)
+    capabilities: list[str] = Field(default_factory=list, max_length=40)
+
+
+class PairingApproval(BaseModel):
+    request_id: str = Field(min_length=10, max_length=100)
+    verification_code: str = Field(pattern=r"^\d{6}$")
+
+
 class AndroidLaunchRequest(BaseModel):
     package_name: str = Field(min_length=3, max_length=255)
     confirmed: bool = False
+
+
+@app.post("/pairing/request", status_code=201)
+def request_device_pairing(request: PairingRequest) -> dict:
+    try:
+        candidate = DeviceRecord(device_id=request.device_id, name=request.name,
+                                 platform=request.platform, adapter=request.adapter,
+                                 paired=False, capabilities=tuple(request.capabilities))
+        return pairing.request(candidate)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/pairing/approve")
+def approve_device_pairing(request: PairingApproval) -> dict:
+    try:
+        return pairing.approve(request.request_id, request.verification_code)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/devices")
@@ -95,7 +132,7 @@ def health() -> dict[str, str]:
 @app.get("/capabilities")
 def capabilities() -> dict:
     return {"installed_adapters": capabilities_registry.available(),
-            "available": ["device.registry.read", "chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
+            "available": ["device.pairing.request", "device.pairing.approve", "device.registry.read", "chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
             "planned_adapters": ["android.control", "windows.control", "linux.control", "network.transport", "hardware.adapters", "voice.input", "voice.output", "device.apps.list", "device.apps.open"],
             "android_bridge": "launch requests are prepared only; a paired Android companion must display and carry out the request",
             "safety": "Only installed adapters execute. Sensitive actions require explicit confirmation."}
