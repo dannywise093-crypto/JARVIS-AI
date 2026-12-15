@@ -55,7 +55,7 @@ Parallel implementation tracks:
 
 All tracks begin together. A platform is marked supported only after its own build, permission, pairing, security, reconnect, revocation and real-device tests pass. A scaffold or compiling UI is not counted as a working device agent. Features unavailable on a platform remain clearly marked unsupported rather than simulated.
 
-The shared lifecycle contract, native shells, managed hosts, secure transport and adapters are developed concurrently against versioned interfaces. Optional voice and multimodal controls are added only after their platform permission and privacy flows are in place.
+The shared lifecycle contract, native shells, managed hosts, secure transport and adapters are developed concurrently against versioned interfaces. Voice-only conversation is a core product requirement on every platform. Native microphone, speech-recognition, speech-synthesis and playback adapters are developed in parallel with platform permission and privacy flows. There is no text-chat fallback; visual UI is reserved for status, activity, settings and approvals.
 
 The application shell is a native front end to the universal system, not a replacement for the shared core and not an Android-only architecture.
 
