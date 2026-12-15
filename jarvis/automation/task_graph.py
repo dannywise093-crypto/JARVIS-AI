@@ -69,8 +69,9 @@ class TaskGraphValidator:
                 raise ValueError("Node identifiers must be valid and unique")
             if not _ID.fullmatch(node.device_id):
                 raise ValueError(f"Invalid device identifier: {node.node_id}")
-            if (not _CAPABILITY.fullmatch(node.capability)\n                    or node.capability.split(".", 1)[0] in {"shell", "exec"}):
-                raise ValueError(f"Invalid capability name: {node.node_id}")
+            if (not _CAPABILITY.fullmatch(node.capability)
+                    or node.capability.split(".", 1)[0] in {"shell", "exec"}):
+                raise ValueError(f"Invalid or unrestricted capability: {node.node_id}")
             if not isinstance(node.parameters, dict):
                 raise ValueError(f"Node parameters must be an object: {node.node_id}")
             if len(node.depends_on) > self.max_dependencies_per_node:
