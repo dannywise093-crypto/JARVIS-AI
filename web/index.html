@@ -13,8 +13,7 @@ main{max-width:1120px;margin:auto;padding:30px 18px 60px}.hero{text-align:center
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}.card{background:linear-gradient(145deg,#102337,#0a1726);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}.card h2{font-size:13px;letter-spacing:.12em;color:var(--cyan);margin:0 0 12px}.metric{font-size:21px;font-weight:700}.sub{font-size:12px;color:var(--muted);margin-top:4px}
 .panel{background:#0a1827;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.panel h2{font-size:14px;letter-spacing:.12em;color:var(--cyan);margin:0}
 button{background:linear-gradient(135deg,#1c8299,#14556e);border:1px solid #48c8df;color:white;border-radius:10px;padding:11px 15px;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:#102437;border-color:var(--line);color:var(--text)}
-#chatlog{height:260px;overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:10px}.msg{max-width:88%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#102337;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:#103449;border-color:#22617a}.msg.jarvis{align-self:flex-start}
-form{display:flex;gap:9px}input{flex:1;min-width:0;background:#071421;color:var(--text);border:1px solid #25465e;border-radius:10px;padding:13px;font:inherit;outline:none}input:focus{border-color:var(--cyan)}
+
 .list{color:var(--muted);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}.notice{color:#d4c28b;font-size:12px;margin-top:14px}
 @media(max-width:720px){.grid{grid-template-columns:1fr}.hero{padding-top:26px}.card{padding:15px}header{padding:14px 16px}}
 </style></head>
@@ -27,10 +26,9 @@ form{display:flex;gap:9px}input{flex:1;min-width:0;background:#071421;color:var(
 <div class="card"><h2>CONNECTED DEVICES</h2><div class="metric" id="deviceCount">—</div><div class="sub">Explicitly paired devices</div></div>
 <div class="card"><h2>ACTIVE TASKS</h2><div class="metric" id="taskCount">—</div><div class="sub">Recent system activity</div></div>
 </section>
-<section class="panel"><div class="panel-head"><h2>JARVIS INTELLIGENCE</h2><button class="secondary" type="button" id="refresh">Refresh status</button></div>
-<div id="chatlog"><div class="msg jarvis">JARVIS interface initialized. I can interpret a request and prepare a plan. Device operations are limited to installed, authorized capabilities.</div></div>
-<form id="chatform"><input id="message" maxlength="4000" autocomplete="off" placeholder="Give JARVIS an instruction…" required><button id="send">Send</button></form>
-<div class="notice">This is an early web control interface. It does not provide unrestricted device access. Pairing and consequential actions require explicit authorization.</div></section>
+<section class="panel"><div class="panel-head"><h2>VOICE CONVERSATION</h2><button class="secondary" type="button" id="refresh">Refresh status</button></div>
+<div class="metric" id="voiceState">VOICE ENGINE NOT CONNECTED</div><div class="sub">JARVIS conversation will use microphone input and spoken audio responses. Text chat is not offered.</div>
+<div class="notice">Voice capture, speech recognition, speech synthesis and playback adapters are still under development. This dashboard does not activate the microphone or simulate a working voice assistant. Device actions remain permission-scoped and require authorization.</div></section>
 <section class="grid">
 <div class="card"><h2>SYSTEM AWARENESS</h2><div class="list" id="awareness">Waiting for backend…</div></div>
 <div class="card"><h2>DEVICE INVENTORY</h2><div class="list" id="devices">Waiting for backend…</div></div>
@@ -43,6 +41,5 @@ async function api(path,options={}){const r=await fetch(path,{...options,headers
 function addMessage(who,text){const el=document.createElement('div');el.className='msg '+who;el.textContent=text;$('chatlog').appendChild(el);$('chatlog').scrollTop=$('chatlog').scrollHeight}
 async function refresh(){try{const [h,d,a,c,t]=await Promise.all([api('/health'),api('/devices'),api('/system/awareness'),api('/capabilities'),api('/tasks?limit=10').catch(()=>({tasks:[]}))]);$('dot').className='dot on';$('connection').textContent='BACKEND ONLINE';$('core').textContent='ONLINE';$('version').textContent='Version '+h.version;$('deviceCount').textContent=d.count??d.devices?.length??0;$('taskCount').textContent=Array.isArray(t.tasks)?t.tasks.length:'—';$('awareness').textContent=JSON.stringify(a,null,2);$('devices').textContent=JSON.stringify(d.devices||[],null,2);$('capabilities').textContent='Installed: '+JSON.stringify(c.installed_adapters||[])+'\nAvailable: '+(c.available||[]).join(', ')}catch(e){$('dot').className='dot';$('connection').textContent='BACKEND UNAVAILABLE';$('core').textContent='OFFLINE';$('version').textContent=e.message;$('awareness').textContent='Backend not reachable.'}}
 $('refresh').addEventListener('click',refresh);
-$('chatform').addEventListener('submit',async e=>{e.preventDefault();const input=$('message'),message=input.value.trim();if(!message)return;input.value='';$('send').disabled=true;addMessage('user',message);try{const r=await api('/intelligence/understand',{method:'POST',body:JSON.stringify({message})});addMessage('jarvis',r.reply||r.response||JSON.stringify(r,null,2))}catch(err){addMessage('jarvis','I could not process that request: '+err.message)}finally{$('send').disabled=false;input.focus()}});
 refresh();setInterval(refresh,20000);
 </script></body></html>
