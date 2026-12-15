@@ -47,6 +47,23 @@ class TaskStore:
                 "result": json.loads(row[4]) if row[4] else None,
                 "created_at": row[5], "updated_at": row[6]}
 
+    def list_recent(self, limit: int = 20) -> list[dict]:
+        """Return recent task summaries, bounded to avoid unbounded responses."""
+        bounded_limit = max(1, min(int(limit), 100))
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT id, goal, status, plan_json, result_json, created_at, updated_at "
+                "FROM tasks ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                (bounded_limit,),
+            ).fetchall()
+        return [
+            {"id": row[0], "goal": row[1], "status": row[2],
+             "plan": json.loads(row[3]),
+             "result": json.loads(row[4]) if row[4] else None,
+             "created_at": row[5], "updated_at": row[6]}
+            for row in rows
+        ]
+
     def set_status(self, task_id: str, status: str, result: dict | None = None) -> dict | None:
         if status not in self.VALID_STATUSES:
             raise ValueError("Invalid task status")
