@@ -1,7 +1,7 @@
 """JARVIS HTTP API and local control plane."""
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from jarvis.automation.executor import CapabilityRegistry
@@ -97,6 +97,16 @@ def list_devices() -> dict:
             "discovery": "explicit_pairing_only"}
 
 
+@app.post("/devices/{device_id}/heartbeat")
+def device_heartbeat(device_id: str, x_jarvis_device_token: str = Header(default="")) -> dict:
+    if not pairing.authenticate(device_id, x_jarvis_device_token):
+        raise HTTPException(status_code=401, detail="Valid paired-device token required")
+    try:
+        return devices.heartbeat(device_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @app.get("/devices/{device_id}")
 def get_device(device_id: str) -> dict:
     device = devices.get(device_id)
@@ -132,7 +142,7 @@ def health() -> dict[str, str]:
 @app.get("/capabilities")
 def capabilities() -> dict:
     return {"installed_adapters": capabilities_registry.available(),
-            "available": ["device.pairing.request", "device.pairing.approve", "device.registry.read", "chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
+            "available": ["device.pairing.request", "device.pairing.approve", "device.registry.read", "device.authenticated.heartbeat", "chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
             "planned_adapters": ["android.control", "windows.control", "linux.control", "network.transport", "hardware.adapters", "voice.input", "voice.output", "device.apps.list", "device.apps.open"],
             "android_bridge": "launch requests are prepared only; a paired Android companion must display and carry out the request",
             "safety": "Only installed adapters execute. Sensitive actions require explicit confirmation."}
