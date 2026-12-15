@@ -1,0 +1,74 @@
+"""Short-lived, owner-approved pairing sessions for local device enrollment."""
+import hashlib
+import hmac
+import secrets
+import time
+from dataclasses import dataclass
+
+from jarvis.devices.models import DeviceRecord
+from jarvis.devices.registry import DeviceRegistry
+
+
+@dataclass
+class PendingPairing:
+    device: DeviceRecord
+    code_hash: str
+    expires_at: float
+
+
+class PairingManager:
+    def __init__(self, registry: DeviceRegistry, ttl_seconds: int = 300) -> None:
+        self.registry = registry
+        self.ttl_seconds = ttl_seconds
+        self._pending: dict[str, PendingPairing] = {}
+        self._token_hashes: dict[str, str] = {}
+
+    @staticmethod
+    def _hash(value: str) -> str:
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+    def request(self, device: DeviceRecord) -> dict:
+        request_id = secrets.token_urlsafe(18)
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        self._pending[request_id] = PendingPairing(
+            device=DeviceRecord(
+                device_id=device.device_id,
+                name=device.name,
+                platform=device.platform,
+                adapter=device.adapter,
+                paired=False,
+                capabilities=device.capabilities,
+            ),
+            code_hash=self._hash(code),
+            expires_at=time.monotonic() + self.ttl_seconds,
+        )
+        return {"request_id": request_id, "verification_code": code,
+                "expires_in_seconds": self.ttl_seconds,
+                "instruction": "Verify the device identity and approve this request on the trusted JARVIS controller."}
+
+    def approve(self, request_id: str, verification_code: str) -> dict:
+        pending = self._pending.pop(request_id, None)
+        if pending is None or time.monotonic() > pending.expires_at:
+            raise ValueError("Pairing request is missing or expired")
+        supplied_hash = self._hash(verification_code)
+        if not hmac.compare_digest(pending.code_hash, supplied_hash):
+            raise PermissionError("Verification code is incorrect")
+        paired = DeviceRecord(
+            device_id=pending.device.device_id,
+            name=pending.device.name,
+            platform=pending.device.platform,
+            adapter=pending.device.adapter,
+            paired=True,
+            capabilities=pending.device.capabilities,
+        )
+        self.registry.register_paired(paired)
+        token = secrets.token_urlsafe(32)
+        self._token_hashes[paired.device_id] = self._hash(token)
+        return {"device": paired.to_dict(), "device_access_token": token,
+                "token_notice": "Store this token securely. It is shown only once."}
+
+    def authenticate(self, device_id: str, token: str) -> bool:
+        expected = self._token_hashes.get(device_id)
+        if expected is None:
+            return False
+        return hmac.compare_digest(expected, self._hash(token))
