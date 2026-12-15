@@ -73,9 +73,9 @@ def test_agent_never_executes_uninstalled_capabilities():
 
 def test_registry_rejects_duplicate_and_invalid_capabilities():
     registry = CapabilityRegistry()
-    item = Capability("device.status", "status", "status")
+    item = Capability("device.status", lambda arguments: "ok", "status")
     registry.register(item)
     with pytest.raises(ValueError):
         registry.register(item)
     with pytest.raises(ValueError):
-        registry.register(Capability("not-namespaced", "bad", "bad"))
+        registry.register(Capability("not-namespaced", lambda arguments: None, "bad"))
