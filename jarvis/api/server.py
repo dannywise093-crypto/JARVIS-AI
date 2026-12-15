@@ -4,7 +4,8 @@ from pathlib import Path
 
 from fastapi.responses import FileResponse
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from jarvis.automation.executor import CapabilityRegistry
@@ -22,6 +23,9 @@ from jarvis.devices.registry import DeviceRegistry
 from jarvis.devices.models import DeviceRecord
 from jarvis.devices.pairing import PairingManager
 from jarvis.security.permissions import is_action_allowed
+from jarvis.voice.session import VoiceSessionManager
+from jarvis.voice.pipeline import VoicePipeline, VoiceTurn
+from jarvis.voice.providers import OpenAISpeechProvider, VoiceProviderError
 
 app = FastAPI(title="JARVIS", version="0.5.0",
               description="Modular, local-first personal assistant control plane")
@@ -53,6 +57,9 @@ capabilities_registry = CapabilityRegistry()
 capabilities_registry.register("system.status", lambda: "JARVIS control plane is online")
 intelligence.decision_engine = DecisionEngine(capabilities_registry.available())
 awareness = SituationalAwareness(devices, tasks, capabilities_registry, event_store)
+voice_sessions = VoiceSessionManager()
+voice_provider = OpenAISpeechProvider()
+voice_pipeline = VoicePipeline(voice_sessions, voice_provider, voice_provider, engine.respond) if voice_provider.configured else None
 
 
 class ChatRequest(BaseModel):
@@ -286,3 +293,72 @@ def chat(request: ChatRequest) -> ChatResponse:
     reply = engine.respond(request.message)
     memory.add("assistant", reply)
     return ChatResponse(assistant="JARVIS", reply=reply)
+
+
+class VoiceSessionRequest(BaseModel):
+    device_id: str = Field(min_length=3, max_length=128)
+
+
+@app.get("/voice/status")
+def voice_status() -> dict:
+    return {
+        "conversation_mode": "voice_only",
+        "provider_configured": voice_provider.configured,
+        "speech_recognition": "ready" if voice_provider.configured else "configuration_required",
+        "speech_synthesis": "ready" if voice_provider.configured else "configuration_required",
+        "transport": "bounded_audio_clips",
+        "streaming": "not_implemented",
+    }
+
+
+@app.post("/voice/sessions", status_code=201)
+def create_voice_session(request: VoiceSessionRequest, x_jarvis_device_token: str = Header(default="")) -> dict:
+    device = devices.get(request.device_id)
+    if device is None or not pairing.authenticate(request.device_id, x_jarvis_device_token):
+        raise HTTPException(status_code=401, detail="An authenticated paired device is required")
+    return voice_sessions.start(request.device_id)
+
+
+@app.post("/voice/sessions/{session_id}/pause")
+def pause_voice_session(session_id: str, x_jarvis_device_token: str = Header(default="")) -> dict:
+    session = voice_sessions.get(session_id)
+    if session is None: raise HTTPException(status_code=404, detail="Voice session not found")
+    if not pairing.authenticate(session["device_id"], x_jarvis_device_token): raise HTTPException(status_code=401, detail="Valid paired-device token required")
+    try: return voice_sessions.pause(session_id)
+    except ValueError as exc: raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/voice/sessions/{session_id}/resume")
+def resume_voice_session(session_id: str, x_jarvis_device_token: str = Header(default="")) -> dict:
+    session = voice_sessions.get(session_id)
+    if session is None: raise HTTPException(status_code=404, detail="Voice session not found")
+    if not pairing.authenticate(session["device_id"], x_jarvis_device_token): raise HTTPException(status_code=401, detail="Valid paired-device token required")
+    try: return voice_sessions.resume(session_id)
+    except ValueError as exc: raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.delete("/voice/sessions/{session_id}")
+def close_voice_session(session_id: str, x_jarvis_device_token: str = Header(default="")) -> dict:
+    session = voice_sessions.get(session_id)
+    if session is None: raise HTTPException(status_code=404, detail="Voice session not found")
+    if not pairing.authenticate(session["device_id"], x_jarvis_device_token): raise HTTPException(status_code=401, detail="Valid paired-device token required")
+    return voice_sessions.close(session_id)
+
+
+@app.post("/voice/turns/{session_id}")
+async def process_voice_turn(session_id: str, audio: UploadFile = File(...), x_jarvis_device_token: str = Header(default="")) -> Response:
+    session = voice_sessions.get(session_id)
+    if session is None: raise HTTPException(status_code=404, detail="Voice session not found")
+    if not pairing.authenticate(session["device_id"], x_jarvis_device_token): raise HTTPException(status_code=401, detail="Valid paired-device token required")
+    if voice_pipeline is None: raise HTTPException(status_code=503, detail="Configure JARVIS_VOICE_API_KEY to enable speech recognition and synthesis")
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type not in {"audio/wav", "audio/webm", "audio/ogg", "audio/mpeg"}: raise HTTPException(status_code=415, detail="Unsupported audio content type")
+    audio_bytes = await audio.read(8 * 1024 * 1024 + 1)
+    if len(audio_bytes) > 8 * 1024 * 1024: raise HTTPException(status_code=413, detail="Audio input exceeds the 8 MiB limit")
+    try:
+        reply = voice_pipeline.process(VoiceTurn(session_id, audio_bytes, content_type))
+    except KeyError as exc: raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc: raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except VoiceProviderError as exc: raise HTTPException(status_code=502, detail=str(exc)) from exc
+    finally: await audio.close()
+    return Response(content=reply.audio, media_type=reply.content_type, headers={"Cache-Control": "no-store", "X-JARVIS-Conversation-Mode": "voice_only"})
