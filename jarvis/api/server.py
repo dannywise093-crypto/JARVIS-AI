@@ -10,6 +10,7 @@ from jarvis.brain.planner import TaskPlanner
 from jarvis.memory.store import MemoryStore
 from jarvis.memory.task_store import TaskStore
 from jarvis.devices.android import AndroidAppRegistry
+from jarvis.devices.registry import DeviceRegistry
 from jarvis.security.permissions import is_action_allowed
 
 app = FastAPI(title="JARVIS", version="0.4.0",
@@ -18,6 +19,7 @@ engine = ConversationEngine()
 planner = TaskPlanner()
 memory = MemoryStore()
 tasks = TaskStore()
+devices = DeviceRegistry()
 android_apps = AndroidAppRegistry(
     allowed_packages=os.getenv("JARVIS_ANDROID_ALLOWED_PACKAGES", "").split(",")
 )
@@ -52,6 +54,20 @@ class AndroidLaunchRequest(BaseModel):
     confirmed: bool = False
 
 
+@app.get("/devices")
+def list_devices() -> dict:
+    return {"devices": devices.list_devices(), "count": len(devices.list_devices()),
+            "discovery": "explicit_pairing_only"}
+
+
+@app.get("/devices/{device_id}")
+def get_device(device_id: str) -> dict:
+    device = devices.get(device_id)
+    if device is None:
+        raise HTTPException(status_code=404, detail="Paired device not found")
+    return device
+
+
 @app.get("/android/apps")
 def android_app_allowlist() -> dict:
     return {"allowed_packages": android_apps.available(),
@@ -79,8 +95,8 @@ def health() -> dict[str, str]:
 @app.get("/capabilities")
 def capabilities() -> dict:
     return {"installed_adapters": capabilities_registry.available(),
-            "available": ["chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
-            "planned_adapters": ["voice.input", "voice.output", "device.apps.list", "device.apps.open"],
+            "available": ["device.registry.read", "chat.basic", "memory.write", "memory.read", "task.plan", "task.store"],
+            "planned_adapters": ["android.control", "windows.control", "linux.control", "network.transport", "hardware.adapters", "voice.input", "voice.output", "device.apps.list", "device.apps.open"],
             "android_bridge": "launch requests are prepared only; a paired Android companion must display and carry out the request",
             "safety": "Only installed adapters execute. Sensitive actions require explicit confirmation."}
 
