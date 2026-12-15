@@ -23,6 +23,7 @@ Pairing requests expire after five minutes, allow at most five failed code attem
 
 ## Current endpoints
 - `GET /health` — runtime health and version.
+- `GET /system/awareness` — bounded, read-only snapshot of paired-device heartbeat status, recent/active task lifecycle and actually installed capabilities.
 - `GET /capabilities` — installed and planned capabilities.
 - `POST /pairing/request`, `POST /pairing/approve` — local owner-approved pairing flow.
 - `GET /devices`, `GET /devices/{device_id}` — device inventory.
@@ -57,3 +58,7 @@ A platform adapter implements the shared runtime contract (connect, disconnect, 
 Transport providers are registered independently of platform runtimes. The shared message envelope carries a device identity, namespaced capability, issue time, unique message ID, nonce and structured arguments. HMAC-SHA256 signing and a bounded replay cache provide message-integrity and freshness primitives for adapter implementations. Production adapters must use unique per-device keys held in OS hardware-backed keystores or an equivalent secret manager, TLS or another authenticated encrypted channel, key rotation and revocation. The current primitives are not themselves a deployed network transport and do not make the local API safe to expose publicly.
 
 Transport and runtime providers are separate: a device may be reached over different approved transports while retaining the same platform adapter contract. Provider inventory reports only transports actually registered at runtime.
+
+
+## Persistent situational awareness
+The awareness layer aggregates the SQLite-backed paired-device inventory, bounded recent task history and the live capability registry into a single read-only snapshot. It distinguishes online and offline devices using authenticated heartbeat freshness and reports planned/running task records separately from completed work. The endpoint does not scan for devices, execute tasks or imply that a listed platform has a working adapter. Its output is observational and is not a substitute for an authenticated event stream; live push updates, durable audit events and real-time adapter telemetry remain future work.
