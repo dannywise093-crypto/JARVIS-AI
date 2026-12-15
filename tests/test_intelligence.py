@@ -33,3 +33,16 @@ def test_context_is_bounded_and_does_not_execute():
 def test_rejects_empty_instruction():
     with pytest.raises(ValueError):
         IntelligenceCore().understand("  ")
+
+
+def test_intelligence_http_endpoint_returns_plan():
+    from fastapi.testclient import TestClient
+    from jarvis.api.server import app
+
+    response = TestClient(app).post(
+        "/intelligence/understand", json={"message": "Check system status"}
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["intent"]["category"] == "system_status"
+    assert payload["execution"] == "not_started"
