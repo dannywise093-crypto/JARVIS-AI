@@ -5,6 +5,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from jarvis.automation.executor import CapabilityRegistry
+from jarvis.automation.awareness import SituationalAwareness
 from jarvis.brain.engine import ConversationEngine
 from jarvis.brain.intelligence import IntelligenceCore
 from jarvis.brain.decision import DecisionEngine
@@ -35,6 +36,7 @@ android_apps = AndroidAppRegistry(
 capabilities_registry = CapabilityRegistry()
 capabilities_registry.register("system.status", lambda: "JARVIS control plane is online")
 intelligence.decision_engine = DecisionEngine(capabilities_registry.available())
+awareness = SituationalAwareness(devices, tasks, capabilities_registry)
 
 
 class ChatRequest(BaseModel):
@@ -139,6 +141,12 @@ def prepare_android_launch(request: AndroidLaunchRequest) -> dict:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/system/awareness")
+def system_awareness(task_limit: int = 20) -> dict:
+    """Return a bounded, read-only view of JARVIS system state."""
+    return awareness.snapshot(task_limit=task_limit)
 
 
 @app.get("/health")
