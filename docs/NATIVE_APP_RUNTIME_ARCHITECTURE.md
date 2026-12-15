@@ -43,14 +43,19 @@ The native UI must display whether the runtime is installed, running, degraded o
 - The Android directory currently contains an early companion app that only checks a local Python API. It is not yet the complete product UI or an independent background runtime.
 - No production-grade cross-platform runtime host, secure remote transport, voice interface or full native device adapters are claimed yet.
 
-## Delivery sequence
+## Parallel platform delivery
 
-1. Define and test the shared runtime lifecycle and health contract.
-2. Build the native application shell around honest runtime/device status and task approval.
-3. Implement a managed runtime host per platform using that platform's supported service model.
-4. Connect the UI and runtime through authenticated local IPC; add remote pairing only after secure transport is ready.
-5. Add platform adapters incrementally, with tests and explicit capability declarations.
-6. Add optional voice interaction and multimodal controls with user-visible permissions.
+JARVIS development proceeds across all target families in parallel, not as an Android-first sequence. The shared core, protocol, security model and dashboard are built once; platform teams/implementation tracks build their native hosts and adapters against the same contracts.
+
+Parallel implementation tracks:
+- **Desktop:** Windows, macOS and Linux native application shells, managed runtime hosts, OS permission integrations and capability adapters.
+- **Mobile:** Android and iOS native companion apps, lifecycle-aware agents and permission-scoped capabilities.
+- **Infrastructure:** server runtime, IoT connectors and supported network-equipment adapters.
+- **Shared systems:** device identity/pairing, authenticated transport, capability schema, audit trail, multi-device coordinator, UI and cross-platform conformance tests.
+
+All tracks begin together. A platform is marked supported only after its own build, permission, pairing, security, reconnect, revocation and real-device tests pass. A scaffold or compiling UI is not counted as a working device agent. Features unavailable on a platform remain clearly marked unsupported rather than simulated.
+
+The shared lifecycle contract, native shells, managed hosts, secure transport and adapters are developed concurrently against versioned interfaces. Optional voice and multimodal controls are added only after their platform permission and privacy flows are in place.
 
 The application shell is a native front end to the universal system, not a replacement for the shared core and not an Android-only architecture.
 
