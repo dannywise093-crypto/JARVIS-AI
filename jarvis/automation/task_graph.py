@@ -4,7 +4,6 @@ This layer plans execution order only. It never invokes devices or executes code
 """
 from dataclasses import asdict, dataclass, field
 import re
-from collections import deque
 
 
 _CAPABILITY = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
@@ -70,7 +69,7 @@ class TaskGraphValidator:
                 raise ValueError("Node identifiers must be valid and unique")
             if not _ID.fullmatch(node.device_id):
                 raise ValueError(f"Invalid device identifier: {node.node_id}")
-            if not _CAPABILITY.fullmatch(node.capability):
+            if (not _CAPABILITY.fullmatch(node.capability)\n                    or node.capability.split(".", 1)[0] in {"shell", "exec"}):
                 raise ValueError(f"Invalid capability name: {node.node_id}")
             if not isinstance(node.parameters, dict):
                 raise ValueError(f"Node parameters must be an object: {node.node_id}")
