@@ -14,12 +14,15 @@ class PendingPairing:
     device: DeviceRecord
     code_hash: str
     expires_at: float
+    failed_attempts: int = 0
 
 
 class PairingManager:
-    def __init__(self, registry: DeviceRegistry, ttl_seconds: int = 300) -> None:
+    def __init__(self, registry: DeviceRegistry, ttl_seconds: int = 300,
+                 max_attempts: int = 5) -> None:
         self.registry = registry
         self.ttl_seconds = ttl_seconds
+        self.max_attempts = max_attempts
         self._pending: dict[str, PendingPairing] = {}
         self._token_hashes: dict[str, str] = {}
 
@@ -32,12 +35,9 @@ class PairingManager:
         code = f"{secrets.randbelow(1_000_000):06d}"
         self._pending[request_id] = PendingPairing(
             device=DeviceRecord(
-                device_id=device.device_id,
-                name=device.name,
-                platform=device.platform,
-                adapter=device.adapter,
-                paired=False,
-                capabilities=device.capabilities,
+                device_id=device.device_id, name=device.name,
+                platform=device.platform, adapter=device.adapter,
+                paired=False, capabilities=device.capabilities,
             ),
             code_hash=self._hash(code),
             expires_at=time.monotonic() + self.ttl_seconds,
@@ -47,19 +47,20 @@ class PairingManager:
                 "instruction": "Verify the device identity and approve this request on the trusted JARVIS controller."}
 
     def approve(self, request_id: str, verification_code: str) -> dict:
-        pending = self._pending.pop(request_id, None)
+        pending = self._pending.get(request_id)
         if pending is None or time.monotonic() > pending.expires_at:
+            self._pending.pop(request_id, None)
             raise ValueError("Pairing request is missing or expired")
-        supplied_hash = self._hash(verification_code)
-        if not hmac.compare_digest(pending.code_hash, supplied_hash):
+        if not hmac.compare_digest(pending.code_hash, self._hash(verification_code)):
+            pending.failed_attempts += 1
+            if pending.failed_attempts >= self.max_attempts:
+                self._pending.pop(request_id, None)
             raise PermissionError("Verification code is incorrect")
+        self._pending.pop(request_id, None)
         paired = DeviceRecord(
-            device_id=pending.device.device_id,
-            name=pending.device.name,
-            platform=pending.device.platform,
-            adapter=pending.device.adapter,
-            paired=True,
-            capabilities=pending.device.capabilities,
+            device_id=pending.device.device_id, name=pending.device.name,
+            platform=pending.device.platform, adapter=pending.device.adapter,
+            paired=True, capabilities=pending.device.capabilities,
         )
         self.registry.register_paired(paired)
         token = secrets.token_urlsafe(32)
