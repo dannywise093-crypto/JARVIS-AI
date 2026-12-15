@@ -11,7 +11,8 @@
 - [x] Short-lived pairing requests and owner approval
 - [x] Per-device random token issuance (in-memory hash only)
 - [ ] Verify latest Python and Android CI runs
-- [x] Durable SQLite device registry (paired identity and declared capabilities)\n- [ ] Audit event store
+- [x] Durable SQLite device registry (paired identity and declared capabilities)
+- [ ] Audit event store
 
 ## Phase 2 — Trust and connectivity
 - [ ] Controller authentication and protected approval screen
