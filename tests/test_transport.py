@@ -40,6 +40,37 @@ def test_authentication_rejects_expired_messages():
     assert not auth.verify(message, signature, key, now=time.time() + 10)
 
 
+def test_authentication_rejects_malformed_signed_messages():
+    auth = MessageAuthenticator()
+    key = b"k" * 32
+    malformed = [
+        {},
+        {"issued_at": "not-a-date", "nonce": "n", "message_id": "m", "device_id": "d"},
+        {"issued_at": "2026-12-16T12:00:00", "nonce": "n", "message_id": "m", "device_id": "d"},
+        {"issued_at": "2026-12-16T12:00:00+00:00", "nonce": "", "message_id": "m", "device_id": "d"},
+        {"issued_at": "2026-12-16T12:00:00+00:00", "nonce": "n", "message_id": "m", "device_id": ""},
+    ]
+    for message in malformed:
+        assert not auth.verify(message, auth.sign(message, key), key, now=1797422400)
+
+
+def test_authentication_enforces_replay_cache_capacity():
+    auth = MessageAuthenticator(max_entries=1)
+    key = b"k" * 32
+    first = MessageEnvelope.create("device-host-01", "device.status", {}).to_dict()
+    second = MessageEnvelope.create("device-host-02", "device.status", {}).to_dict()
+    assert auth.verify(first, auth.sign(first, key), key)
+    assert not auth.verify(second, auth.sign(second, key), key)
+
+
+def test_signing_rejects_short_keys_and_non_object_messages():
+    auth = MessageAuthenticator()
+    with pytest.raises(ValueError):
+        auth.sign({}, b"short")
+    with pytest.raises(TypeError):
+        auth.sign([], b"k" * 32)
+
+
 def test_transport_registry_only_lists_registered_providers():
     registry = TransportRegistry()
     class LocalTransport:
