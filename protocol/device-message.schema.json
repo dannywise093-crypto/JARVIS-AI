@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/protocol/device-message.schema.json",
+  "title": "JARVIS Device Message",
+  "description": "Versioned, bounded message envelope shared by all platform agents. Transport authentication and signature verification are mandatory outside this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_version", "message_id", "message_type", "device_id", "issued_at", "payload"],
+  "properties": {
+    "protocol_version": {"const": "1.0"},
+    "message_id": {"type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$"},
+    "message_type": {"enum": ["hello", "heartbeat", "capability_report", "task_request", "task_result", "revoke", "error"]},
+    "device_id": {"type": "string", "minLength": 3, "maxLength": 128},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "payload": {"type": "object", "maxProperties": 32}
+  }
+}
