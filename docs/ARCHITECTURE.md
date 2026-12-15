@@ -62,3 +62,9 @@ Transport and runtime providers are separate: a device may be reached over diffe
 
 ## Persistent situational awareness
 The awareness layer aggregates the SQLite-backed paired-device inventory, bounded recent task history and the live capability registry into a single read-only snapshot. It distinguishes online and offline devices using authenticated heartbeat freshness and reports planned/running task records separately from completed work. The endpoint does not scan for devices, execute tasks or imply that a listed platform has a working adapter. Its output is observational and is not a substitute for an authenticated event stream; live push updates, durable audit events and real-time adapter telemetry remain future work.
+
+
+## Event-driven system timeline
+JARVIS now has a durable SQLite event store and an in-process observer bus. Pairing approvals, device transitions from offline to online, task creation, task completion and task blocking publish structured events. The `GET /events` endpoint returns a bounded newest-first timeline, and `GET /system/awareness` includes a recent event snapshot. Subscriber exceptions are isolated so one observer cannot prevent other observers from receiving a published event. Events intentionally exclude device access tokens and other credentials.
+
+This is an initial event foundation, not a distributed message broker or push-notification service. Device disconnect detection still depends on heartbeat age and is not emitted as a transition until a later monitor is implemented. Cross-process delivery, event retention policies, authenticated streaming and durable audit controls remain future work.
