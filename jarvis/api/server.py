@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 
 from fastapi.responses import FileResponse
+import hmac
+import httpx
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -27,8 +29,19 @@ from jarvis.voice.session import VoiceSessionManager
 from jarvis.voice.pipeline import VoicePipeline, VoiceTurn
 from jarvis.voice.providers import OpenAISpeechProvider, VoiceProviderError
 
-app = FastAPI(title="JARVIS", version="0.5.0",
+app = FastAPI(title="JARVIS", version="0.5.0", docs_url=None, redoc_url=None, openapi_url=None,
               description="Modular, local-first personal assistant control plane")
+
+@app.middleware("http")
+async def require_api_key(request, call_next):
+    # Public health checks are intentionally minimal; every operational route requires a secret.
+    if request.url.path == "/health":
+        return await call_next(request)
+    expected = os.getenv("JARVIS_API_TOKEN", "")
+    supplied = request.headers.get("authorization", "")
+    if not expected or not hmac.compare_digest(supplied, "Bearer " + expected):
+        return Response(status_code=401, content="Unauthorized")
+    return await call_next(request)
 
 
 @app.get("/", include_in_schema=False)
@@ -179,8 +192,38 @@ def prepare_android_launch(request: AndroidLaunchRequest) -> dict:
 
 @app.get("/system/awareness")
 def system_awareness(task_limit: int = 20) -> dict:
-    """Return a bounded, read-only view of JARVIS system state."""
-    return awareness.snapshot(task_limit=task_limit)
+    """Return read-only awareness and publish a privacy-minimized aggregate to Cloudflare."""
+    snapshot = awareness.snapshot(task_limit=max(1, min(task_limit, 100)))
+    sync_url = os.getenv("JARVIS_AWARENESS_SYNC_URL", "")
+    sync_token = os.getenv("JARVIS_AWARENESS_SYNC_TOKEN", "")
+    if sync_url and sync_token:
+        payload = {
+            "devices": {
+                "total": snapshot["devices"]["total"],
+                "online": snapshot["devices"]["online"],
+                "offline": snapshot["devices"]["offline"],
+            },
+            "tasks": {
+                "recent_count": snapshot["tasks"]["recent_count"],
+                "by_status": snapshot["tasks"]["by_status"],
+                "active_count": sum(1 for item in snapshot["tasks"].get("active", [])),
+            },
+            "events": {"recent_count": snapshot["events"]["recent_count"]},
+            "capabilities": {"installed": snapshot["capabilities"]["installed"]},
+        }
+        try:
+            response = httpx.post(
+                sync_url, json=payload,
+                headers={"Authorization": "Bearer " + sync_token},
+                timeout=4.0,
+            )
+            response.raise_for_status()
+            snapshot["cloudflare_sync"] = "connected"
+        except (httpx.HTTPError, ValueError):
+            snapshot["cloudflare_sync"] = "failed"
+    else:
+        snapshot["cloudflare_sync"] = "not_configured"
+    return snapshot
 
 
 @app.get("/events")
