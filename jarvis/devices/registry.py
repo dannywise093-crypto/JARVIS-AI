@@ -5,6 +5,9 @@ authenticated adapters will be responsible for transport and operations.
 """
 import re
 from threading import RLock
+from dataclasses import replace
+
+from jarvis.devices.models import utc_now
 
 from jarvis.devices.models import DeviceRecord
 
@@ -33,6 +36,15 @@ class DeviceRegistry:
                 raise ValueError("Device is already registered")
             self._devices[device.device_id] = device
         return device
+
+    def heartbeat(self, device_id: str) -> dict:
+        with self._lock:
+            device = self._devices.get(device_id)
+            if device is None:
+                raise KeyError(f"Unknown device: {device_id}")
+            updated = replace(device, last_seen=utc_now())
+            self._devices[device_id] = updated
+            return updated.to_dict()
 
     def list_devices(self) -> list[dict]:
         with self._lock:
