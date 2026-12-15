@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from jarvis.automation.executor import CapabilityRegistry
 from jarvis.brain.engine import ConversationEngine
+from jarvis.brain.intelligence import IntelligenceCore
 from jarvis.brain.planner import TaskPlanner
 from jarvis.memory.store import MemoryStore
 from jarvis.memory.task_store import TaskStore
@@ -19,6 +20,7 @@ app = FastAPI(title="JARVIS", version="0.5.0",
               description="Danny's modular, local-first personal assistant control plane")
 engine = ConversationEngine()
 planner = TaskPlanner()
+intelligence = IntelligenceCore(planner=planner)
 memory = MemoryStore()
 tasks = TaskStore()
 devices = DeviceRegistry(
@@ -214,6 +216,16 @@ def execute_task_step(task_id: str, request: ExecuteStepRequest) -> dict:
     tasks.set_status(task_id, "completed", {"capability": result.capability,
                                              "status": result.status, "output": result.output})
     return tasks.get(task_id)
+
+
+@app.post("/intelligence/understand")
+def understand_instruction(request: ChatRequest) -> dict:
+    try:
+        result = intelligence.understand(request.message)
+        memory.add("user", request.message)
+        return result
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/chat", response_model=ChatResponse)
