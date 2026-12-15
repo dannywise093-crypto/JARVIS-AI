@@ -45,4 +45,12 @@ def test_intelligence_http_endpoint_returns_plan():
     assert response.status_code == 200
     payload = response.json()
     assert payload["intent"]["category"] == "system_status"
+    assert payload["decision"]["route"] == "read_only_candidate"
+    assert payload["decision"]["execution_allowed"] is False
     assert payload["execution"] == "not_started"
+
+ 
+def test_intelligence_reports_unavailable_app_control():
+    result = IntelligenceCore().understand("Open app Settings")
+    assert result["decision"]["route"] == "capability_unavailable"
+    assert "device.apps.open" in result["decision"]["unsupported_capabilities"]
