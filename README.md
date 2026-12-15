@@ -50,3 +50,23 @@ pytest
 ```
 
 See `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`.
+
+
+## Voice conversation
+
+JARVIS is designed for voice-only conversation. The shared voice pipeline now
+has configurable OpenAI-compatible speech recognition and speech synthesis
+adapters, plus authenticated paired-device session endpoints. Configure the
+speech provider in a private environment file using the variables documented
+in `.env.example`; never commit real credentials.
+
+- `GET /voice/status` reports whether speech providers are configured.
+- `POST /voice/sessions` creates a session for an authenticated paired device.
+- `POST /voice/turns/{session_id}` accepts a bounded audio clip and returns
+  spoken MP3 audio; recognized text is not returned or persisted.
+- Session pause, resume and close endpoints are available.
+
+This is currently bounded clip-based voice interaction, not continuous
+full-duplex conversation. Native microphone/speaker adapters, streaming,
+voice activity detection and interruption handling are still being built.
+See `docs/VOICE_PROVIDER_SETUP.md` and `docs/VOICE_ADAPTER_CONTRACT.md`.
