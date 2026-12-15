@@ -49,3 +49,12 @@
 
 ## Non-negotiable engineering rules
 Only connect to devices the operator owns or is authorized to administer. No covert monitoring, unauthorized access, bypassing platform security, or mind control. Do not expose unauthenticated remote control. Consequential actions must be visible, scoped and confirmed.
+
+
+## Cross-platform implementation strategy
+- [ ] Define shared runtime contracts and installed-adapter inventory across Android, iOS, Windows, Linux, macOS, servers, IoT and network equipment
+- [ ] Implement and test platform adapters in parallel workstreams; do not make Android the prerequisite or first-class core
+- [ ] Add secure transport and capability parity tests for each adapter before enabling operations
+- [ ] Publish a truthful per-platform capability matrix based only on implemented and tested features
+
+The runtime registry and guarded dispatch foundation are now present. Platform entries marked supported are target categories only; an adapter is operational only after it is installed and registered.
