@@ -46,6 +46,7 @@ object or persisted by this module.
 
 The shared adapter contracts and bounded in-memory orchestration are present.
 Concrete speech-to-text and text-to-speech providers, native capture/playback,
-streaming transport, wake-word detection and interruption handling remain
-unimplemented. Tests use fake adapters and do not imply real microphone or
+streaming transport and wake-word detection remain unimplemented. The shared
+core now provides an energy-based VAD and a barge-in controller; native hosts
+must connect these to actual microphone frames and platform playback APIs. Tests use fake adapters and do not imply real microphone or
 speaker functionality.
