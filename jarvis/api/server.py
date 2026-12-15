@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from jarvis.automation.executor import CapabilityRegistry
 from jarvis.brain.engine import ConversationEngine
 from jarvis.brain.intelligence import IntelligenceCore
+from jarvis.brain.decision import DecisionEngine
 from jarvis.brain.planner import TaskPlanner
 from jarvis.memory.store import MemoryStore
 from jarvis.memory.task_store import TaskStore
@@ -33,6 +34,7 @@ android_apps = AndroidAppRegistry(
 )
 capabilities_registry = CapabilityRegistry()
 capabilities_registry.register("system.status", lambda: "JARVIS control plane is online")
+intelligence.decision_engine = DecisionEngine(capabilities_registry.available())
 
 
 class ChatRequest(BaseModel):
