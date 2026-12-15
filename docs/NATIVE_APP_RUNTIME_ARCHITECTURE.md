@@ -53,3 +53,44 @@ The native UI must display whether the runtime is installed, running, degraded o
 6. Add optional voice interaction and multimodal controls with user-visible permissions.
 
 The application shell is a native front end to the universal system, not a replacement for the shared core and not an Android-only architecture.
+
+## Authorized multi-device control model
+
+JARVIS is intended to operate devices that the owner has explicitly paired and is authorized to administer. "Connected" means enrolled, authenticated and currently reachable; it does not mean unrestricted access to every function of the device.
+
+### Device agent and capability adapters
+
+Each supported device runs or exposes a platform-appropriate JARVIS agent/connector. The agent:
+- identifies the device and its platform/version;
+- authenticates to the JARVIS control plane using a device-specific, revocable identity;
+- reports health, connectivity and only the capabilities actually available;
+- receives signed, scoped task requests and returns structured results;
+- enforces local OS permissions and policy even if the cloud controller requests more.
+
+Capabilities are declared individually (for example: read device status, launch an app, manage an approved file location, show a notification, control approved media, or invoke an OS accessibility action). A capability is never inferred from the device being online.
+
+### Multi-device orchestration
+
+The shared coordinator may run independent approved tasks on several paired devices concurrently. Every task is bound to a target device, a declared capability, a time/resource limit and an audit record. The UI shows the target, requested operation, permission required and outcome. High-impact operations require a fresh confirmation on the controlling device or target device.
+
+### Phone support
+
+Android support is implemented through a native companion/agent and documented Android APIs. The owner must grant each permission explicitly. The Android adapter may expose only functions allowed by Android and the app's granted permissions; background execution must follow Android foreground-service and battery rules. It must not silently bypass the lock screen, permissions, app sandbox or platform security.
+
+iPhone/iPad support requires a separate iOS app and is constrained by Apple's app sandbox, entitlements and background-execution rules. It cannot promise the same system-wide controls as a desktop OS.
+
+### Desktop and other platforms
+
+Windows, macOS and Linux require separate signed runtime hosts and platform adapters. Each uses supported service managers, accessibility frameworks, automation APIs and OS authorization prompts. Servers, IoT and network equipment require their own supported management interfaces and credentials supplied by the owner.
+
+### Security boundary
+
+- No remote shell or arbitrary command endpoint is exposed to the web dashboard.
+- Cloudflare is a secure rendezvous/API edge, not a magic bridge into a device. Paired agents initiate authenticated outbound connections; the controller authorizes narrowly scoped requests.
+- Use per-device credentials, TLS, replay protection, revocation, rate limits and append-only audit events.
+- The cloud dashboard cannot read private device data or issue actions unless the paired agent has explicitly exposed that capability.
+- A device can be disconnected or revoked locally at any time.
+
+### Acceptance criteria
+
+A platform is not marked "supported" merely because its UI builds. It must pass pairing, authentication, capability discovery, permission denial, approved action, multi-device concurrency, disconnect/reconnect, revocation and audit tests on real hardware. The dashboard must distinguish implemented, permission-denied, unsupported and offline capabilities.
