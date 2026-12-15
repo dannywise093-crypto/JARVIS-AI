@@ -45,3 +45,10 @@ def test_registry_rejects_invalid_device_id():
 
 def test_registry_starts_empty_and_does_not_discover_devices():
     assert DeviceRegistry().list_devices() == []
+
+
+def test_heartbeat_updates_last_seen():
+    registry = DeviceRegistry()
+    registry.register_paired(device())
+    result = registry.heartbeat("android-phone-01")
+    assert result["last_seen"] is not None
