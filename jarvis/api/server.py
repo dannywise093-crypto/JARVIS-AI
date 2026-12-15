@@ -1,5 +1,8 @@
 """JARVIS HTTP API and local control plane."""
 import os
+from pathlib import Path
+
+from fastapi.responses import FileResponse
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -21,7 +24,16 @@ from jarvis.devices.pairing import PairingManager
 from jarvis.security.permissions import is_action_allowed
 
 app = FastAPI(title="JARVIS", version="0.5.0",
-              description="Danny's modular, local-first personal assistant control plane")
+              description="Modular, local-first personal assistant control plane")
+
+
+@app.get("/", include_in_schema=False)
+def web_command_interface():
+    """Serve the responsive browser command interface."""
+    interface = Path(__file__).resolve().parents[2] / "web" / "index.html"
+    if not interface.is_file():
+        raise HTTPException(status_code=404, detail="JARVIS web interface is not installed")
+    return FileResponse(interface, media_type="text/html")
 engine = ConversationEngine()
 planner = TaskPlanner()
 intelligence = IntelligenceCore(planner=planner)
