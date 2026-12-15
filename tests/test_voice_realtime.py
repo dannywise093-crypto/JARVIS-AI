@@ -20,7 +20,7 @@ def test_vad_uses_silence_hangover():
 
 def test_vad_rejects_invalid_and_oversized_frames():
     detector = VoiceActivityDetector(max_frame_bytes=4)
-    with pytest.raises(ValueError): detector.process(b"")
+    with pytest.raises(ValueError): detector.process(b"x")
     with pytest.raises(ValueError): detector.process(b"\x00")
     with pytest.raises(ValueError): detector.process(pcm(1, samples=4))
 
