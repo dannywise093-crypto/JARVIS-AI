@@ -45,3 +45,9 @@ The device registry stores paired-device identity, platform, adapter name, decla
 
 ## Concurrent multi-device orchestration
 `MultiDeviceOrchestrator` accepts a bounded batch of explicitly confirmed operations, validates each target device and its declared capability, and dispatches installed adapter handlers concurrently. It returns per-operation success/failure results. It is an orchestration foundation only: real platform adapters and secure transports must be installed before physical-device operations can occur. Each operation is confirmed separately; batch execution does not bypass device permissions.
+
+
+## Platform-neutral runtime manager
+The runtime registry is a central inventory of adapters that are actually installed. It lists Android, iOS, Windows, Linux, macOS, server, IoT and network targets together; this is a support matrix, not a claim that every connector is already implemented. No platform is the primary product or a prerequisite for another.
+
+A platform adapter implements the shared runtime contract (connect, disconnect, status, invoke) and advertises its implemented capabilities. The runtime manager dispatches only when the target is paired and online, the capability is declared by that device and implemented by the installed adapter, and the user has explicitly confirmed the operation. Unsupported platforms and capabilities fail closed. The first milestone establishes these shared contracts before any one operating system is prioritized.
