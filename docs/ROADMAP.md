@@ -11,14 +11,14 @@
 - [x] Short-lived pairing requests and owner approval
 - [x] Per-device random token issuance (in-memory hash only)
 - [ ] Verify latest Python and Android CI runs
-- [ ] Durable device registry and audit event store
+- [x] Durable SQLite device registry (paired identity and declared capabilities)\n- [ ] Audit event store
 
 ## Phase 2 — Trust and connectivity
 - [ ] Controller authentication and protected approval screen
 - [ ] Device-token authentication middleware
 - [ ] Cryptographic device identity, token rotation and revocation
 - [ ] Encrypted authenticated transport and replay protection
-- [ ] Device heartbeat and connection health
+- [x] Authenticated heartbeat and online/offline status derived from configurable timeout
 - [ ] Permission scopes per device and capability
 
 ## Phase 3 — First real device adapter
@@ -32,7 +32,7 @@
 - [ ] Windows companion service with restricted capabilities
 - [ ] macOS adapter where supported
 - [ ] File transfer with explicit source/destination approval
-- [ ] Cross-device task orchestration
+- [x] Concurrent multi-device operation orchestration foundation (adapter handlers still required)
 
 ## Phase 5 — Network and hardware
 - [ ] Authenticated network-device adapters
