@@ -1,32 +1,47 @@
-# JARVIS roadmap
+# JARVIS — Engineering Roadmap
 
-## 0.1 — Intelligence core
-- [x] Repository scaffold and assistant identity
-- [x] Starter conversation engine
-- [x] SQLite conversation memory
-- [x] FastAPI health and chat endpoints
-- [x] Permission-gated action policy
-- [ ] Run automated tests and verify on Termux
+## Phase 1 — Control-plane foundation
+- [x] Repository and Python control-plane scaffold
+- [x] Capability registry and permission policy
+- [x] Persistent task lifecycle
+- [x] Android package allowlist and launch-request preparation
+- [x] Native Android companion connection-check project
+- [x] Central paired-device inventory model and read API
+- [x] Platform adapter interface
+- [ ] Verify latest Python and Android CI runs
+- [ ] Durable device registry and audit event store
 
-## 0.2 — Voice
-- [ ] Push-to-talk capture
-- [ ] Speech-to-text adapter
-- [ ] Text-to-speech adapter
-- [ ] Wake-word mode with visible microphone indicator
+## Phase 2 — Trust and connectivity
+- [ ] Cryptographic device identity and explicit pairing flow
+- [ ] Authenticated session establishment and revocation
+- [ ] Encrypted transport and replay protection
+- [ ] Device heartbeat and connection health
+- [ ] Permission scopes per device and capability
 
-## 0.3 — Android integration
-- [ ] Android companion app and explicit permissions
-- [ ] Allowlisted app-launch intents
-- [ ] User-approved notification and device integrations
+## Phase 3 — First real device adapter
+- [ ] Android companion pairing and authenticated bridge
+- [ ] Read-only device status and app inventory through supported Android APIs
+- [ ] User-confirmed app launch
+- [ ] Visible operation history and failure reporting
 
-## 0.3 — Android integration foundation\n- [x] Allowlisted Android package registry\n- [x] Confirmation-gated launch request preparation\n- [x] Android companion integration contract\n- [ ] Native Android companion app and on-device launch execution\n- [ ] Push-to-talk capture and speech providers\n\n## 0.4 — Connected devices
-- [ ] Desktop companion
-- [ ] Smart-home integration through authenticated protocols
-- [ ] Device registry and pairing
+## Phase 4 — Computer integrations
+- [ ] Linux companion service with restricted capabilities
+- [ ] Windows companion service with restricted capabilities
+- [ ] macOS adapter where supported
+- [ ] File transfer with explicit source/destination approval
+- [ ] Cross-device task orchestration
 
-## 0.5 — Hybrid intelligence
-- [ ] Local model adapter
-- [ ] Optional cloud model adapter
-- [ ] Provider selection, privacy controls, and offline fallback
+## Phase 5 — Network and hardware
+- [ ] Authenticated network-device adapters
+- [ ] Smart-home and IoT integrations using vendor-supported protocols
+- [ ] USB and Bluetooth integrations where supported
+- [ ] Hardware-specific driver/provider modules
 
-All consequential actions must remain visible and require confirmation. No covert access or control of other people or devices.
+## Phase 6 — Optional intelligence and interface
+- [ ] Desktop/web control dashboard
+- [ ] Voice input/output as optional interface providers
+- [ ] Optional local and cloud reasoning providers
+- [ ] Natural-language-to-capability planning with review before execution
+
+## Non-negotiable engineering rules
+Only connect to devices the operator owns or is authorized to administer. No covert monitoring, unauthorized access, bypassing platform security, or mind control. Do not expose unauthenticated remote control. Consequential actions must be visible, scoped and confirmed.
