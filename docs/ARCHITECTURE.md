@@ -17,8 +17,9 @@ JARVIS is an internal device-control platform. Its primary job is to establish t
 - `POST /pairing/request` — a companion submits its device identity and proposed capabilities; JARVIS returns a short-lived six-digit verification code and request ID.
 - `POST /pairing/approve` — the owner approves the displayed device by submitting the request ID and code. On success, JARVIS registers it and returns a random per-device token once.
 - `GET /devices` and `GET /devices/{device_id}` — list and inspect enrolled devices.
+- `POST /devices/{device_id}/heartbeat` — device-token-authenticated heartbeat; updates last-seen time.
 
-Pairing requests expire after five minutes and cannot be reused. Device tokens are stored as SHA-256 hashes in memory, not persisted. This is an initial pairing foundation, not production-grade identity management.
+Pairing requests expire after five minutes, allow at most five failed code attempts, and cannot be reused after approval. Device tokens are stored as SHA-256 hashes in memory, not persisted. The heartbeat endpoint requires the matching token in `X-Jarvis-Device-Token`. This is an initial local pairing foundation, not production-grade identity management.
 
 ## Current endpoints
 - `GET /health` — runtime health and version.
@@ -31,7 +32,7 @@ Pairing requests expire after five minutes and cannot be reused. Device tokens a
 - `POST /tasks/plan`, `POST /tasks` — inspect and store task plans.
 
 ## Security boundaries
-The registry does not scan networks or silently enroll devices. Pairing and approval endpoints are intended only for a controller bound to loopback. Keep the service bound to `127.0.0.1`; do not expose it to a LAN or the internet until controller authentication, encrypted transport, rate limiting, durable revocation and audit logging exist. The one-time device token is not yet connected to an authenticated transport, so no remote device operations are enabled.
+The registry does not scan networks or silently enroll devices. Pairing and approval endpoints are intended only for a controller bound to loopback. Keep the service bound to `127.0.0.1`; do not expose it to a LAN or the internet until controller authentication, encrypted transport, rate limiting, durable revocation and audit logging exist. The token currently authenticates only the local heartbeat endpoint. No remote device operations are enabled.
 
 Each adapter must authenticate its target device, validate every capability and argument, enforce timeouts, return structured results, and never expose a general-purpose command execution endpoint. Sensitive operations must show the exact target and operation and require user confirmation.
 
