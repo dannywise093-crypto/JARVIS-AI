@@ -30,18 +30,30 @@ def test_pairing_requires_owner_approval_and_returns_one_time_token():
     assert not manager.authenticate("android-phone-02", "wrong-token")
 
 
-def test_pairing_rejects_wrong_code_and_consumes_request():
+def test_pairing_rejects_wrong_code_but_allows_limited_retry():
     manager = PairingManager(DeviceRegistry())
     request = manager.request(candidate())
+    wrong = "000000" if request["verification_code"] != "000000" else "000001"
     with pytest.raises(PermissionError):
-        manager.approve(request["request_id"], "000000" if request["verification_code"] != "000000" else "000001")
-    with pytest.raises(ValueError):
-        manager.approve(request["request_id"], request["verification_code"])
+        manager.approve(request["request_id"], wrong)
+    approved = manager.approve(request["request_id"], request["verification_code"])
+    assert approved["device"]["paired"] is True
 
 
 def test_pairing_rejects_reuse_of_request():
     manager = PairingManager(DeviceRegistry())
     request = manager.request(candidate())
     manager.approve(request["request_id"], request["verification_code"])
+    with pytest.raises(ValueError):
+        manager.approve(request["request_id"], request["verification_code"])
+
+
+def test_pairing_locks_after_maximum_failed_attempts():
+    manager = PairingManager(DeviceRegistry(), max_attempts=2)
+    request = manager.request(candidate())
+    wrong = "000000" if request["verification_code"] != "000000" else "000001"
+    for _ in range(2):
+        with pytest.raises(PermissionError):
+            manager.approve(request["request_id"], wrong)
     with pytest.raises(ValueError):
         manager.approve(request["request_id"], request["verification_code"])
