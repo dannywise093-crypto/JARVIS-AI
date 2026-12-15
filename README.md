@@ -1,27 +1,28 @@
-# JARVIS-AI
+# JARVIS — Universal Device Control System
 
-A hybrid personal AI assistant for Danny: voice-first interaction, persistent memory, and permission-gated device automation.
+JARVIS is a modular internal control plane for connecting to, managing and operating computers and compatible devices that Danny owns or is authorized to administer. It is **not primarily an AI app**. AI is an optional interface module; the core product is the device, adapter, transport, permissions and automation infrastructure.
 
-## Project status
+## Core design
 
-**Milestone 0.1 — Intelligence Core (starter scaffold).** This repository is being built incrementally. Device control is opt-in and limited to devices and accounts the operator owns or is authorized to manage.
+- **Control plane:** central API, device inventory, task orchestration and audit-friendly operation boundaries.
+- **Device adapters:** separate implementations for Android, Windows, Linux, macOS, servers, network equipment and compatible IoT hardware.
+- **Transport layer:** authenticated local-network, USB, Bluetooth or vendor-supported connections where available.
+- **Capability engine:** only explicitly implemented operations can run; no arbitrary command execution.
+- **Security:** pairing, device identity, scoped permissions, user confirmation for consequential actions and visible activity.
+- **Automation:** coordinate approved operations across paired devices.
+- **Optional intelligence:** natural-language interpretation and planning can sit on top of the control plane without being required for core operation.
 
-## Principles
+A universal system cannot bypass the security model of every operating system or hardware vendor. Each platform needs its own supported adapter, drivers, APIs and permissions.
 
-- Hybrid design: local-first capabilities with optional cloud services.
-- Explicit consent for sensitive actions; no covert monitoring or unauthorized access.
-- Never store API keys in source control. Configure secrets through environment variables.
-- Human confirmation for consequential actions (sending messages, purchases, deleting files, changing security settings).
-- No mind control: JARVIS is an assistant, not a system for influencing or controlling people.
+## Current implementation
 
-## Initial architecture
-
-- `jarvis/brain`: assistant identity and conversation orchestration.
-- `jarvis/memory`: local SQLite conversation memory.
-- `jarvis/security`: permission checks for tool execution.
-- `jarvis/automation`: safe starter command registry.
-- `jarvis/api`: FastAPI health and chat endpoints.
-- `tests/`: automated tests.
+- FastAPI local control plane and health endpoint.
+- SQLite conversation and task storage.
+- Explicit capability registry and permission gates.
+- Android package allowlist and confirmation-gated launch-request preparation.
+- Native Android companion project with a local service connection check.
+- Initial paired-device inventory and a typed adapter contract.
+- Device inventory currently starts empty; automatic network scanning and remote device execution are not implemented.
 
 ## Quick start
 
@@ -35,11 +36,11 @@ cp .env.example .env
 uvicorn jarvis.api.server:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/health` to check the service.
+Check `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/devices`.
 
 ## Android / Termux
 
-The first milestone can be developed and tested in Termux. Android device integration will be added as a separate, permission-based module; Android restricts background activity and access to other apps, so not every operation can be automated.
+The Python control plane can be developed in Termux. The Android companion is a separate native project under `android/`. Android limits access to other apps and system functions; integrations must use supported Android APIs and explicit permissions.
 
 ## Development
 
@@ -48,4 +49,4 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-See `docs/ROADMAP.md` for milestones.
+See `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`.
