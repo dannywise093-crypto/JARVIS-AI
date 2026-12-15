@@ -21,7 +21,10 @@ engine = ConversationEngine()
 planner = TaskPlanner()
 memory = MemoryStore()
 tasks = TaskStore()
-devices = DeviceRegistry(\n    database_path=os.getenv("JARVIS_DEVICE_DB_PATH", "data/devices.sqlite3"),\n    offline_after_seconds=int(os.getenv("JARVIS_DEVICE_OFFLINE_AFTER_SECONDS", "90")),\n)
+devices = DeviceRegistry(
+    database_path=os.getenv("JARVIS_DEVICE_DB_PATH", "data/devices.sqlite3"),
+    offline_after_seconds=int(os.getenv("JARVIS_DEVICE_OFFLINE_AFTER_SECONDS", "90")),
+)
 pairing = PairingManager(devices)
 android_apps = AndroidAppRegistry(
     allowed_packages=os.getenv("JARVIS_ANDROID_ALLOWED_PACKAGES", "").split(",")
