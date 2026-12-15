@@ -51,3 +51,9 @@ The device registry stores paired-device identity, platform, adapter name, decla
 The runtime registry is a central inventory of adapters that are actually installed. It lists Android, iOS, Windows, Linux, macOS, server, IoT and network targets together; this is a support matrix, not a claim that every connector is already implemented. No platform is the primary product or a prerequisite for another.
 
 A platform adapter implements the shared runtime contract (connect, disconnect, status, invoke) and advertises its implemented capabilities. The runtime manager dispatches only when the target is paired and online, the capability is declared by that device and implemented by the installed adapter, and the user has explicitly confirmed the operation. Unsupported platforms and capabilities fail closed. The first milestone establishes these shared contracts before any one operating system is prioritized.
+
+
+## Universal communication layer
+Transport providers are registered independently of platform runtimes. The shared message envelope carries a device identity, namespaced capability, issue time, unique message ID, nonce and structured arguments. HMAC-SHA256 signing and a bounded replay cache provide message-integrity and freshness primitives for adapter implementations. Production adapters must use unique per-device keys held in OS hardware-backed keystores or an equivalent secret manager, TLS or another authenticated encrypted channel, key rotation and revocation. The current primitives are not themselves a deployed network transport and do not make the local API safe to expose publicly.
+
+Transport and runtime providers are separate: a device may be reached over different approved transports while retaining the same platform adapter contract. Provider inventory reports only transports actually registered at runtime.
