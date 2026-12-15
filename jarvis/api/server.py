@@ -40,7 +40,7 @@ android_apps = AndroidAppRegistry(
 capabilities_registry = CapabilityRegistry()
 capabilities_registry.register("system.status", lambda: "JARVIS control plane is online")
 intelligence.decision_engine = DecisionEngine(capabilities_registry.available())
-awareness = SituationalAwareness(devices, tasks, capabilities_registry)
+awareness = SituationalAwareness(devices, tasks, capabilities_registry, event_store)
 
 
 class ChatRequest(BaseModel):
