@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 import re
 
 from jarvis.brain.planner import TaskPlanner
+from jarvis.brain.decision import DecisionEngine
 
 
 @dataclass(frozen=True)
@@ -22,10 +23,11 @@ class Intent:
 class IntelligenceCore:
     """Interpret a request, retain bounded context and produce a safe plan."""
 
-    def __init__(self, planner=None, context_limit: int = 12):
+    def __init__(self, planner=None, context_limit: int = 12, decision_engine=None):
         if context_limit < 1:
             raise ValueError("context_limit must be positive")
         self.planner = planner or TaskPlanner()
+        self.decision_engine = decision_engine or DecisionEngine()
         self.context_limit = context_limit
         self._context = []
 
@@ -70,9 +72,11 @@ class IntelligenceCore:
         self._context = self._context[-self.context_limit:]
 
         plan = self.planner.plan(message.strip())
+        decision = self.decision_engine.evaluate(asdict(intent), plan.to_dict())
         return {
             "intent": asdict(intent),
             "plan": plan.to_dict(),
+            "decision": decision.to_dict(),
             "context": {
                 "recent_user_turns": len(self._context),
                 "limit": self.context_limit,
