@@ -41,6 +41,11 @@ class TaskPlanner:
                 PlanStep("summarize", "Present the relevant entries to the user.",
                          "response.compose"),
             )
+        elif any(term in text for term in ("status", "online", "connected", "device health")):
+            steps = (
+                PlanStep("system-status", "Read the JARVIS control-plane status.",
+                         "system.status"),
+            )
         elif any(term in text for term in ("open app", "launch app")):
             steps = (
                 PlanStep("resolve-app", "Resolve the requested app against the installed-app allowlist.",
