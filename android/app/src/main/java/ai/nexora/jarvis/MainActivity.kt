@@ -1,7 +1,6 @@
 package ai.nexora.jarvis
 
 import android.app.Activity
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -86,12 +85,6 @@ class MainActivity : Activity() {
             setOnClickListener { checkRuntime() }
         }
         page.addView(connect, spaced())
-        page.addView(Button(this).apply {
-            text = "OPEN JARVIS VOICE RUNTIME"
-            setTextColor(background)
-            setBackgroundColor(cyan)
-            setOnClickListener { startActivity(Intent(this@MainActivity, VoiceActivity::class.java)) }
-        }, spaced())
 
         page.addView(label("VOICE CONTROL · DEVICE ADAPTERS · BACKGROUND RUNTIME", 10f, muted, true).apply {
             gravity = Gravity.CENTER
