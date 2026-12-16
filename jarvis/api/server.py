@@ -1,9 +1,12 @@
 """JARVIS HTTP API and local control plane."""
 import os
 import asyncio
+import time
+import hashlib
+import secrets
 from pathlib import Path
 
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 import hmac
 import httpx
 
@@ -34,30 +37,109 @@ from jarvis.runtime.registry import RuntimeRegistry, SUPPORTED_PLATFORMS
 app = FastAPI(title="JARVIS", version="0.5.0", docs_url=None, redoc_url=None, openapi_url=None,
               description="Modular, local-first personal assistant control plane")
 
+ADMIN_SESSION_SECONDS = 8 * 60 * 60
+_admin_login_attempts = {}
+
+def _admin_password_configured() -> bool:
+    return bool(os.getenv("JARVIS_ADMIN_PASSWORD_HASH", ""))
+
+def _valid_admin_session(request) -> bool:
+    cookie = request.cookies.get("jarvis_admin_session", "")
+    secret = os.getenv("JARVIS_ADMIN_PASSWORD_HASH", "")
+    try:
+        issued_text, signature = cookie.split(".", 1)
+        issued = int(issued_text)
+    except (ValueError, AttributeError):
+        return False
+    now = int(time.time())
+    if not secret or issued > now or now - issued > ADMIN_SESSION_SECONDS:
+        return False
+    expected = hmac.new(secret.encode(), issued_text.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(signature, expected)
+
 @app.middleware("http")
 async def require_api_key(request, call_next):
-    # Public health checks are intentionally minimal; every operational route requires a secret.
-    if request.url.path in {"/health", "/"}:
+    path = request.url.path
+    # Public endpoints expose only health and the login shell, never admin data.
+    if path in {"/health", "/", "/admin", "/admin/login"}:
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["X-Frame-Options"] = "DENY"
-        return response
-    expected = os.getenv("JARVIS_API_TOKEN", "")
-    supplied = request.headers.get("authorization", "")
-    if not expected or not hmac.compare_digest(supplied, "Bearer " + expected):
-        return Response(status_code=401, content="Unauthorized")
-    return await call_next(request)
-
+    elif path == "/admin/logout" and request.method == "POST":
+        response = await call_next(request)
+    elif path == "/admin/session" and request.method == "GET":
+        if not _valid_admin_session(request):
+            return Response(status_code=401, content="Admin login required")
+        response = await call_next(request)
+    else:
+        expected = os.getenv("JARVIS_API_TOKEN", "")
+        supplied = request.headers.get("authorization", "")
+        if not _valid_admin_session(request) and (not expected or not hmac.compare_digest(supplied, "Bearer " + expected)):
+            return Response(status_code=401, content="Unauthorized")
+        response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
 
 @app.get("/", include_in_schema=False)
 def web_command_interface():
-    """Serve the responsive browser command interface."""
     interface = Path(__file__).resolve().parents[2] / "web" / "index.html"
     if not interface.is_file():
         raise HTTPException(status_code=404, detail="JARVIS web interface is not installed")
     return FileResponse(interface, media_type="text/html")
+
+@app.get("/admin", include_in_schema=False)
+def admin_interface():
+    interface = Path(__file__).resolve().parents[2] / "web" / "admin.html"
+    if not interface.is_file():
+        raise HTTPException(status_code=404, detail="JARVIS admin interface is not installed")
+    return FileResponse(interface, media_type="text/html")
+
+@app.post("/admin/login")
+async def admin_login(request):
+    if not _admin_password_configured():
+        raise HTTPException(status_code=503, detail="Admin password is not configured on the server")
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    attempts = [t for t in _admin_login_attempts.get(ip, []) if now - t < 300]
+    if len(attempts) >= 8:
+        raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
+    attempts.append(now)
+    _admin_login_attempts[ip] = attempts
+    try:
+        body = await request.json()
+        password = body.get("password", "")
+    except Exception:
+        password = ""
+    expected = os.getenv("JARVIS_ADMIN_PASSWORD_HASH", "")
+    # Format: pbkdf2_sha256$iterations$salt_hex$hash_hex
+    try:
+        algorithm, iterations, salt_hex, digest_hex = expected.split("$", 3)
+        if algorithm != "pbkdf2_sha256":
+            raise ValueError("Unsupported password hash")
+        candidate = hashlib.pbkdf2_hmac("sha256", str(password).encode(), bytes.fromhex(salt_hex), int(iterations)).hex()
+        valid = hmac.compare_digest(candidate, digest_hex)
+    except (ValueError, TypeError):
+        valid = False
+    if not valid:
+        raise HTTPException(status_code=401, detail="Incorrect admin password")
+    _admin_login_attempts.pop(ip, None)
+    issued = str(int(time.time()))
+    signature = hmac.new(expected.encode(), issued.encode(), hashlib.sha256).hexdigest()
+    response = Response(content='{"authenticated":true}', media_type="application/json")
+    response.set_cookie("jarvis_admin_session", issued + "." + signature, max_age=ADMIN_SESSION_SECONDS,
+                        httponly=True, secure=True, samesite="strict", path="/")
+    return response
+
+@app.get("/admin/session")
+def admin_session():
+    return {"authenticated": True, "role": "admin"}
+
+@app.post("/admin/logout")
+def admin_logout():
+    response = Response(content='{"logged_out":true}', media_type="application/json")
+    response.delete_cookie("jarvis_admin_session", path="/", secure=True, httponly=True, samesite="strict")
+    return response
 engine = ConversationEngine()
 planner = TaskPlanner()
 intelligence = IntelligenceCore(planner=planner)
