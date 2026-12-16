@@ -51,7 +51,8 @@ class ElevenLabsSpeechSynthesizer:
     def __init__(self):
         self.api_key = os.getenv("JARVIS_ELEVENLABS_API_KEY", "")
         self.voice_id = os.getenv("JARVIS_ELEVENLABS_VOICE_ID", "")
-        self.model_id = os.getenv("JARVIS_ELEVENLABS_MODEL_ID", "eleven_flash_v2_5")
+        # Let ElevenLabs use its own default TTS engine and saved voice settings.
+        # JARVIS selects the voice by voice_id; it does not force a model or override settings.
         self.timeout_seconds = float(os.getenv("JARVIS_ELEVENLABS_TIMEOUT", "45"))
 
     @property
@@ -69,8 +70,9 @@ class ElevenLabsSpeechSynthesizer:
             response = httpx.post(
                 f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice_id}",
                 headers={"xi-api-key":self.api_key,"Content-Type":"application/json","Accept":"audio/mpeg"},
-                json={"text":spoken_text,"model_id":self.model_id,
-                      "voice_settings":{"stability":0.5,"similarity_boost":0.75,"speed":0.93}},
+                # Only send the text. The voice is selected by the voice_id in the URL;
+                # model and voice settings are left to ElevenLabs defaults / saved voice config.
+                json={"text":spoken_text},
                 timeout=self.timeout_seconds,
             )
             response.raise_for_status()
