@@ -84,3 +84,28 @@ class OpenAISpeechProvider:
             return response.content
         except httpx.HTTPError as exc:
             raise VoiceProviderError("Speech synthesis provider request failed") from exc
+
+
+class LocalSpeechProvider(OpenAISpeechProvider):
+    """No-key adapter for a trusted self-hosted OpenAI-compatible speech server.
+
+    The service must implement /audio/transcriptions and /audio/speech.
+    localhost refers to the JARVIS API host/container, not a remote phone.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(
+            api_key="",
+            base_url=os.getenv("JARVIS_LOCAL_VOICE_BASE_URL", "http://127.0.0.1:8080/v1"),
+            stt_model=os.getenv("JARVIS_LOCAL_STT_MODEL", "whisper-1"),
+            tts_model=os.getenv("JARVIS_LOCAL_TTS_MODEL", "tts-1"),
+            tts_voice=os.getenv("JARVIS_LOCAL_TTS_VOICE", "alloy"),
+        )
+
+    @property
+    def configured(self) -> bool:
+        return os.getenv("JARVIS_VOICE_PROVIDER", "disabled").strip().casefold() == "local"
+
+    def _headers(self) -> dict[str, str]:
+        # No credential is sent to the self-hosted endpoint.
+        return {}
