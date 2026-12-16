@@ -456,7 +456,7 @@ async def process_voice_turn(session_id: str, audio: UploadFile = File(...), x_j
     if not pairing.authenticate(session["device_id"], x_jarvis_device_token): raise HTTPException(status_code=401, detail="Valid paired-device token required")
     if voice_pipeline is None: raise HTTPException(status_code=503, detail="Configure a local speech provider or an explicitly approved hosted provider")
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
-    if content_type not in {"audio/wav", "audio/webm", "audio/ogg", "audio/mpeg"}: raise HTTPException(status_code=415, detail="Unsupported audio content type")
+    if content_type not in {"audio/wav", "audio/webm", "audio/ogg", "audio/mpeg", "audio/3gpp"}: raise HTTPException(status_code=415, detail="Unsupported audio content type")
     audio_bytes = await audio.read(8 * 1024 * 1024 + 1)
     if len(audio_bytes) > 8 * 1024 * 1024: raise HTTPException(status_code=413, detail="Audio input exceeds the 8 MiB limit")
     try:
