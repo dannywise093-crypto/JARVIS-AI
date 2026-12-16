@@ -24,7 +24,6 @@ class PairingManager:
         self.ttl_seconds = ttl_seconds
         self.max_attempts = max_attempts
         self._pending: dict[str, PendingPairing] = {}
-        self._token_hashes: dict[str, str] = {}
 
     @staticmethod
     def _hash(value: str) -> str:
@@ -64,17 +63,16 @@ class PairingManager:
         )
         self.registry.register_paired(paired)
         token = secrets.token_urlsafe(32)
-        self._token_hashes[paired.device_id] = self._hash(token)
+        self.registry.store_token_hash(paired.device_id, self._hash(token))
         return {"device": paired.to_dict(), "device_access_token": token,
                 "token_notice": "Store this token securely. It is shown only once."}
 
     def revoke(self, device_id: str) -> bool:
         """Revoke device credentials and remove its paired-device record."""
-        self._token_hashes.pop(device_id, None)
         return self.registry.remove(device_id)
 
     def authenticate(self, device_id: str, token: str) -> bool:
-        expected = self._token_hashes.get(device_id)
+        expected = self.registry.get_token_hash(device_id)
         if expected is None:
             return False
         return hmac.compare_digest(expected, self._hash(token))
