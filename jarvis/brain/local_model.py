@@ -81,7 +81,7 @@ class GeminiChatProvider:
         }
         if normalized in identity_questions or normalized.startswith(("what is jarvis ", "who is jarvis ")):
             return (
-                "I am Jarvis, your personal artificial intelligence, designed to assist you with "
+                "I am J.A.R.V.I.S., your personal artificial intelligence, designed to assist you with "
                 "information, analysis, planning, and the operation of authorized connected systems. "
                 "I am always composed, precise, and ready to assist. At your service."
             )
@@ -177,7 +177,7 @@ class CloudflareWorkersAIChatProvider:
         if not self.configured:
             raise LocalModelError("Cloudflare Workers AI is not configured")
         system_instruction = (
-            "You are Jarvis, a calm, precise, capable personal AI assistant. "
+            "You are J.A.R.V.I.S., a calm, precise, capable personal AI assistant. "
             "Use a polished, composed British assistant manner without copying film dialogue "
             "or claiming to be a fictional character. Help with information, analysis and planning. "
             "Never claim to control a device or complete an external action unless an authorized "
