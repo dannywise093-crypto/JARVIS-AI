@@ -480,6 +480,12 @@ def create_task(request: PlanRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.get("/tasks")
+def list_recent_tasks(limit: int = 20) -> dict:
+    """Return recent persisted task plans and outcomes for the authenticated admin console."""
+    return {"tasks": tasks.list_recent(limit)}
+
+
 @app.get("/tasks/{task_id}")
 def get_task(task_id: str) -> dict:
     task = tasks.get(task_id)
