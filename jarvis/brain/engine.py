@@ -2,17 +2,27 @@
 import os
 
 from jarvis.brain.personality import ASSISTANT_NAME, OWNER_NAME, greeting
-from jarvis.brain.local_model import LocalModelError, OllamaChatProvider, GeminiChatProvider
+from jarvis.brain.local_model import (
+    LocalModelError,
+    OllamaChatProvider,
+    GeminiChatProvider,
+    CloudflareWorkersAIChatProvider,
+)
 
 
 class ConversationEngine:
     def __init__(self, provider=None):
+        self.fallback_provider = None
         if provider is not None:
             self.provider = provider
         else:
             selected = os.getenv("JARVIS_LLM_PROVIDER", "deterministic").strip().casefold()
             if selected == "gemini":
                 self.provider = GeminiChatProvider()
+                self.fallback_provider = CloudflareWorkersAIChatProvider()
+            elif selected == "cloudflare":
+                self.provider = CloudflareWorkersAIChatProvider()
+                self.fallback_provider = GeminiChatProvider()
             elif selected == "ollama":
                 self.provider = OllamaChatProvider()
             else:
@@ -27,8 +37,16 @@ class ConversationEngine:
             try:
                 return self.provider.respond(text)
             except LocalModelError:
+                if (
+                    self.fallback_provider is not None
+                    and self.fallback_provider.configured
+                ):
+                    try:
+                        return self.fallback_provider.respond(text)
+                    except LocalModelError:
+                        pass
                 return (
-                    "I'm temporarily unable to reach my AI provider. "
+                    "I'm temporarily unable to reach my AI providers. "
                     "I haven't completed any external action. Please try again shortly."
                 )
 
