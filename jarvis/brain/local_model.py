@@ -155,3 +155,83 @@ class GeminiChatProvider:
         except (ValueError, TypeError, AttributeError, IndexError) as exc:
             raise LocalModelError("Gemini returned an invalid response") from exc
 
+
+
+class CloudflareWorkersAIChatProvider:
+    """Cloudflare Workers AI fallback provider using the account AI Run REST API."""
+    def __init__(self) -> None:
+        self.account_id = os.getenv("JARVIS_CLOUDFLARE_ACCOUNT_ID", "").strip()
+        self.api_token = os.getenv("JARVIS_CLOUDFLARE_API_TOKEN", "").strip()
+        self.model = os.getenv(
+            "JARVIS_CLOUDFLARE_AI_MODEL",
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        ).strip()
+        self.timeout = float(os.getenv("JARVIS_CLOUDFLARE_AI_TIMEOUT_SECONDS", "45"))
+        self.base_url = "https://api.cloudflare.com/client/v4"
+        self._history = []
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.account_id and self.api_token and self.model)
+
+    def respond(self, message: str) -> str:
+        if not self.configured:
+            raise LocalModelError("Cloudflare Workers AI is not configured")
+        system_instruction = (
+            "You are J.A.R.V.I.S., a calm, precise, capable personal AI assistant. "
+            "Use a polished, composed British assistant manner without copying film dialogue "
+            "or claiming to be a fictional character. Help with information, analysis and planning. "
+            "Never claim to control a device or complete an external action unless an authorized "
+            "JARVIS capability confirms it. Be clear about uncertainty and speak naturally."
+        )
+        messages = [{"role": "system", "content": system_instruction}]
+        messages.extend(self._history[-12:])
+        messages.append({"role": "user", "content": message[:8000]})
+        url = (
+            f"{self.base_url}/accounts/{self.account_id}/ai/run/{self.model}"
+        )
+        try:
+            response = httpx.post(
+                url,
+                headers={
+                    "Authorization": f"Bearer {self.api_token}",
+                    "Content-Type": "application/json",
+                },
+                json={"messages": messages, "max_tokens": 1200},
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            result = payload.get("result", {}) if isinstance(payload, dict) else {}
+            answer = result.get("response", "") if isinstance(result, dict) else ""
+            if not isinstance(answer, str) or not answer.strip():
+                raise LocalModelError("Cloudflare Workers AI returned no text response")
+            self._history.extend([
+                {"role": "user", "content": message[:8000]},
+                {"role": "assistant", "content": answer[:8000]},
+            ])
+            self._history = self._history[-12:]
+            return answer.strip()[:8000]
+        except httpx.HTTPStatusError as exc:
+            logger.warning(
+                "Cloudflare Workers AI HTTP failure status=%s",
+                exc.response.status_code,
+            )
+            raise LocalModelError("Cloudflare Workers AI rejected the request") from exc
+        except httpx.TimeoutException as exc:
+            logger.warning("Cloudflare Workers AI request timed out")
+            raise LocalModelError("Cloudflare Workers AI request timed out") from exc
+        except httpx.RequestError as exc:
+            logger.warning(
+                "Cloudflare Workers AI network failure type=%s",
+                type(exc).__name__,
+            )
+            raise LocalModelError("Cloudflare Workers AI is unreachable") from exc
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Cloudflare Workers AI client failure type=%s",
+                type(exc).__name__,
+            )
+            raise LocalModelError("Cloudflare Workers AI request failed") from exc
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise LocalModelError("Cloudflare Workers AI returned an invalid response") from exc
