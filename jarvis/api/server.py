@@ -41,11 +41,11 @@ ADMIN_SESSION_SECONDS = 8 * 60 * 60
 _admin_login_attempts = {}
 
 def _admin_password_configured() -> bool:
-    return bool(os.getenv("JARVIS_ADMIN_PASSWORD_HASH", ""))
+    return bool(os.getenv("JARVIS_ADMIN_PASSWORD", ""))
 
 def _valid_admin_session(request) -> bool:
     cookie = request.cookies.get("jarvis_admin_session", "")
-    secret = os.getenv("JARVIS_ADMIN_PASSWORD_HASH", "")
+    secret = os.getenv("JARVIS_ADMIN_PASSWORD", "")
     try:
         issued_text, signature = cookie.split(".", 1)
         issued = int(issued_text)
@@ -111,16 +111,8 @@ async def admin_login(request: Request):
         password = body.get("password", "")
     except Exception:
         password = ""
-    expected = os.getenv("JARVIS_ADMIN_PASSWORD_HASH", "")
-    # Format: pbkdf2_sha256$iterations$salt_hex$hash_hex
-    try:
-        algorithm, iterations, salt_hex, digest_hex = expected.split("$", 3)
-        if algorithm != "pbkdf2_sha256":
-            raise ValueError("Unsupported password hash")
-        candidate = hashlib.pbkdf2_hmac("sha256", str(password).encode(), bytes.fromhex(salt_hex), int(iterations)).hex()
-        valid = hmac.compare_digest(candidate, digest_hex)
-    except (ValueError, TypeError):
-        valid = False
+    expected = os.getenv("JARVIS_ADMIN_PASSWORD", "")
+    valid = bool(expected) and isinstance(password, str) and hmac.compare_digest(password, expected)
     if not valid:
         raise HTTPException(status_code=401, detail="Incorrect admin password")
     _admin_login_attempts.pop(ip, None)
