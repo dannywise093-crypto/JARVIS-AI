@@ -48,6 +48,7 @@ class OpenAISpeechProvider:
             "audio/webm": "webm",
             "audio/ogg": "ogg",
             "audio/mpeg": "mp3",
+            "audio/3gpp": "3gp",
         }[content_type]
         try:
             response = httpx.post(
