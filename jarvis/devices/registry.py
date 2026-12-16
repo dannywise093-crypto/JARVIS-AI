@@ -35,6 +35,10 @@ class DeviceRegistry:
             capabilities_json TEXT NOT NULL,
             last_seen TEXT
         )""")
+        self._db.execute("""CREATE TABLE IF NOT EXISTS device_credentials (
+            device_id TEXT PRIMARY KEY REFERENCES paired_devices(device_id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL
+        )""")
         self._db.commit()
 
     def register_paired(self, device: DeviceRecord) -> DeviceRecord:
@@ -100,9 +104,35 @@ class DeviceRegistry:
             ).fetchone()
         return self._with_status(self._record(row))
 
-    def remove(self, device_id: str) -> bool:
-        """Remove a paired device; returns False when it was not registered."""
+    def store_token_hash(self, device_id: str, token_hash: str) -> None:
+        """Persist only a one-way device-token hash, never the raw credential."""
         with self._lock, self._db:
+            exists = self._db.execute(
+                "SELECT 1 FROM paired_devices WHERE device_id = ?", (device_id,)
+            ).fetchone()
+            if exists is None:
+                raise KeyError(f"Unknown device: {device_id}")
+            self._db.execute(
+                """INSERT INTO device_credentials (device_id, token_hash)
+                   VALUES (?, ?)
+                   ON CONFLICT(device_id) DO UPDATE SET token_hash = excluded.token_hash""",
+                (device_id, token_hash),
+            )
+
+    def get_token_hash(self, device_id: str) -> str | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT token_hash FROM device_credentials WHERE device_id = ?",
+                (device_id,),
+            ).fetchone()
+        return row["token_hash"] if row else None
+
+    def remove(self, device_id: str) -> bool:
+        """Remove a paired device and its credential; returns False if absent."""
+        with self._lock, self._db:
+            self._db.execute(
+                "DELETE FROM device_credentials WHERE device_id = ?", (device_id,)
+            )
             cursor = self._db.execute(
                 "DELETE FROM paired_devices WHERE device_id = ?", (device_id,)
             )
