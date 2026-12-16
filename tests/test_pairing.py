@@ -66,7 +66,9 @@ def test_revocation_removes_device_and_invalidates_credential():
     registry = DeviceRegistry()
     manager = PairingManager(registry)
     request = manager.request(candidate())
-    approved = manager.approve(request["request_id"], code)
+    approved = manager.approve(
+        request["request_id"], manager.owner_details(request["request_id"])["verification_code"]
+    )
     token = approved["device_access_token"]
 
     assert manager.authenticate("android-phone-02", token)
