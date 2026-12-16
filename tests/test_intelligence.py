@@ -39,7 +39,7 @@ def test_intelligence_http_endpoint_returns_plan():
     from fastapi.testclient import TestClient
     from jarvis.api.server import app
 
-    response = TestClient(app).post(
+    response = TestClient(app, headers={"Authorization": "Bearer test-token"}).post(
         "/intelligence/understand", json={"message": "Check system status"}
     )
     assert response.status_code == 200
