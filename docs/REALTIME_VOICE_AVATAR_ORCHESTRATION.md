@@ -128,3 +128,25 @@ The feature is not complete until all of the following are demonstrated:
 ## Current baseline
 
 The repository currently has a FastAPI control plane, owner login, a browser orb prototype, a clip-based speech adapter, voice sessions, task planning and device pairing. The current browser voice path uses browser speech recognition/synthesis and the backend's ordinary `/chat` route. It is not yet a continuous realtime voice session, a rendered avatar, or a multi-agent execution system. The new work must replace these prototypes incrementally without breaking the existing control plane.
+
+
+## Administrator-only command center requirement
+
+All JARVIS product controls and operational views belong inside the existing authenticated `/admin` experience. Do not create a separate public assistant dashboard or expose worker/device controls on the public landing page.
+
+The administrator command center is the single user-facing home for:
+- the JARVIS avatar and voice conversation;
+- voice session controls, microphone state, interruption, mute and audio output;
+- realtime connection/provider health and voice configuration status (never provider secrets);
+- worker registry, coordination status, delegated tasks, results, errors and cancellation;
+- device inventory, pairing approvals, permissions, capability status and revocation;
+- system awareness, task history, event/audit timeline and deployment/service health;
+- administrator settings and security/session controls.
+
+Access rules:
+- The login shell may be reachable at `/admin`, but all administrative data and actions must remain inaccessible until a valid owner session is established.
+- Every admin API and WebSocket handshake must independently validate the owner session; hiding a frontend panel is not authorization.
+- Do not send admin tokens, provider credentials, device credentials or private diagnostics to browser storage or public responses.
+- The public root page must remain a minimal public health/landing response and must not reveal admin-only information.
+- If the admin session expires or the owner signs out, close voice sessions, stop playback, cancel active UI subscriptions and disconnect admin WebSockets.
+- All features should appear in the admin page with truthful states such as planned, unavailable, connecting, online, degraded or offline. Never display a feature as operational until its backend/provider/adapter is installed and health-checked.
