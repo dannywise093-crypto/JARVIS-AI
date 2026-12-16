@@ -190,8 +190,11 @@ def request_device_pairing(request: PairingRequest) -> dict:
 
 
 @app.get("/pairing/pending/{request_id}")
-def get_pending_pairing(request_id: str) -> dict:
-    """Owner-authenticated review endpoint; pairing codes are never returned to agents."""
+def get_pending_pairing(request_id: str, x_jarvis_owner_token: str = Header(default="")) -> dict:
+    """Separate owner-secret review endpoint; pairing codes are never returned to agents."""
+    owner_token = os.getenv("JARVIS_PAIRING_OWNER_TOKEN", "")
+    if not owner_token or not hmac.compare_digest(x_jarvis_owner_token, owner_token):
+        raise HTTPException(status_code=403, detail="Trusted owner approval credential required")
     try:
         return pairing.owner_details(request_id)
     except ValueError as exc:
@@ -199,7 +202,10 @@ def get_pending_pairing(request_id: str) -> dict:
 
 
 @app.post("/pairing/approve")
-def approve_device_pairing(request: PairingApproval) -> dict:
+def approve_device_pairing(request: PairingApproval, x_jarvis_owner_token: str = Header(default="")) -> dict:
+    owner_token = os.getenv("JARVIS_PAIRING_OWNER_TOKEN", "")
+    if not owner_token or not hmac.compare_digest(x_jarvis_owner_token, owner_token):
+        raise HTTPException(status_code=403, detail="Trusted owner approval credential required")
     try:
         approved = pairing.approve(request.request_id, request.verification_code)
         event_bus.publish("device.paired", "pairing", {
