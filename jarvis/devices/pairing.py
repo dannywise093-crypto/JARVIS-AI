@@ -68,6 +68,11 @@ class PairingManager:
         return {"device": paired.to_dict(), "device_access_token": token,
                 "token_notice": "Store this token securely. It is shown only once."}
 
+    def revoke(self, device_id: str) -> bool:
+        """Revoke device credentials and remove its paired-device record."""
+        self._token_hashes.pop(device_id, None)
+        return self.registry.remove(device_id)
+
     def authenticate(self, device_id: str, token: str) -> bool:
         expected = self._token_hashes.get(device_id)
         if expected is None:
