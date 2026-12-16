@@ -1,5 +1,6 @@
 """JARVIS HTTP API and local control plane."""
 import os
+import asyncio
 from pathlib import Path
 
 from fastapi.responses import FileResponse
@@ -73,6 +74,62 @@ awareness = SituationalAwareness(devices, tasks, capabilities_registry, event_st
 voice_sessions = VoiceSessionManager()
 voice_provider = OpenAISpeechProvider()
 voice_pipeline = VoicePipeline(voice_sessions, voice_provider, voice_provider, engine.respond) if voice_provider.configured else None
+
+
+async def _publish_awareness_snapshot() -> None:
+    """Publish only aggregate operational counts; never device names or user content."""
+    sync_url = os.getenv("JARVIS_AWARENESS_SYNC_URL", "")
+    sync_token = os.getenv("JARVIS_AWARENESS_SYNC_TOKEN", "")
+    if not sync_url or not sync_token:
+        return
+    snapshot = awareness.snapshot(task_limit=20)
+    payload = {
+        "devices": {
+            "total": snapshot["devices"]["total"],
+            "online": snapshot["devices"]["online"],
+            "offline": snapshot["devices"]["offline"],
+        },
+        "tasks": {
+            "recent_count": snapshot["tasks"]["recent_count"],
+            "by_status": snapshot["tasks"]["by_status"],
+            "active_count": len(snapshot["tasks"].get("active", [])),
+        },
+        "events": {"recent_count": snapshot["events"]["recent_count"]},
+        "capabilities": {"installed": snapshot["capabilities"]["installed"]},
+    }
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        response = await client.post(
+            sync_url, json=payload,
+            headers={"Authorization": "Bearer " + sync_token},
+        )
+        response.raise_for_status()
+
+
+async def _awareness_sync_loop() -> None:
+    """Keep Cloudflare's read-only awareness snapshot fresh without manual requests."""
+    while True:
+        try:
+            await _publish_awareness_snapshot()
+        except (httpx.HTTPError, ValueError, KeyError):
+            # Do not expose credentials or interrupt the API if the edge is unavailable.
+            pass
+        await asyncio.sleep(60)
+
+
+@app.on_event("startup")
+async def start_awareness_sync() -> None:
+    app.state.awareness_sync_task = asyncio.create_task(_awareness_sync_loop())
+
+
+@app.on_event("shutdown")
+async def stop_awareness_sync() -> None:
+    task = getattr(app.state, "awareness_sync_task", None)
+    if task is not None:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
 
 
 class ChatRequest(BaseModel):
