@@ -10,7 +10,7 @@ from typing import Callable, Protocol
 from jarvis.voice.session import VoiceSessionManager
 
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
-SUPPORTED_AUDIO_TYPES = frozenset({"audio/wav", "audio/webm", "audio/ogg", "audio/mpeg"})
+SUPPORTED_AUDIO_TYPES = frozenset({"audio/wav", "audio/webm", "audio/ogg", "audio/mpeg", "audio/3gpp"})
 
 
 class SpeechRecognizer(Protocol):
