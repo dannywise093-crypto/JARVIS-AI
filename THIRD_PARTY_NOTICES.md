@@ -1,35 +1,36 @@
 # Third-party notices and reuse register
 
-This file records upstream projects reviewed for the JARVIS integration. It must be updated whenever upstream code, assets, models, fonts, audio, or other third-party material is copied or redistributed.
+This register distinguishes source material used as design reference from code actually copied into JARVIS. Update it whenever code, assets, models, fonts, audio, or other third-party material is copied or redistributed.
 
 ## samukbg/Jarvis-Live
 
 Repository: https://github.com/samukbg/Jarvis-Live
 
-The repository's original application code is offered under the MIT License.
+The root application declares MIT. Retain its copyright notice and full license text with any substantial copied code. Its `live_avatar/` directory is expressly excluded from the root MIT grant and has separate AVTR-1, model, patent, and third-party terms. JARVIS does not copy or bundle that directory or its assets.
 
-Copyright (c) 2026 Samuel Gomes.
-
-Permission notice: retain the upstream copyright notice and the complete MIT license text with any copied substantial portions. The upstream LICENSE file is authoritative.
-
-**Important exclusion:** the upstream `live_avatar/` directory contains a modified AVTR-1 component and is expressly excluded from the repository's MIT license by its NOTICE file. It is subject to separate AVTR-1 terms, including PolyForm Noncommercial terms for some components, a model community license, patent terms, and additional third-party notices. JARVIS will not copy, bundle, or deploy that avatar code, models, or assets unless each applicable license is reviewed and the intended use is permitted. The current integration will use original JARVIS avatar visuals until then.
+JARVIS currently uses this project's real-time speech, barge-in, wake-word, and agent orchestration designs as technical references. No Jarvis Live source files or visual assets have been copied.
 
 ## eadmin2/jarvis_ai
 
 Repository: https://github.com/eadmin2/jarvis_ai
 
-The repository declares the MIT License.
+The repository declares MIT. Retain its copyright notice and full license text with any substantial copied code.
 
-Copyright (c) 2026 Chris Lassiter.
+The JARVIS voice transport event contract in `jarvis/voice/realtime_protocol.py` is an independent implementation informed by the upstream documented WebSocket event protocol. It does not import upstream code. The upstream server, HUD, client, worker, and Hermes plugin have not been copied.
 
-Retain the upstream copyright notice and complete MIT license text with any copied substantial portions. The upstream LICENSE file is authoritative. Independently licensed dependencies and external services remain subject to their own terms.
+## AmitKor-09/Jarvis-Project
 
-## BroJustLeaveMeAlone/Jarvis-Project
+Repository: https://github.com/AmitKor-09/Jarvis-Project
 
-The previously referenced repository URL currently redirects and its canonical repository identity and license could not be verified from the available GitHub response. No source code, assets, or other material from this project may be copied or redistributed until its canonical location and applicable license are confirmed.
+The repository contains distinct licensing scopes:
+- `core/` describes OpenJarvis, whose README identifies Apache-2.0 licensing. Any direct reuse must retain Apache-2.0 notices and include required NOTICE material.
+- `interface/` states personal, non-commercial use and says commercial use requires a separate license. JARVIS will not copy or redistribute interface source, UI assets, or its implementation unless the intended use is expressly permitted.
+- The repository's root license and exact per-component files must be reviewed before any additional reuse.
+
+JARVIS currently uses the OpenJarvis local-first primitives, evaluation, and learning-loop concepts as architecture references only. No files from this repository have been copied.
 
 ## Current reuse status
 
-- No upstream source files, avatar models, images, sounds, fonts, or other assets have been copied into JARVIS as part of this review.
-- The feature designs are being used as a requirements reference; JARVIS implementations will be adapted to its existing authenticated admin architecture.
-- Before any source reuse, record the exact upstream path, commit, license, copyright notice, modifications, and any additional asset/dependency terms here.
+- One new JARVIS-owned voice protocol module and its tests have been added. The module is an independent implementation of a documented event contract, not a copied upstream file.
+- No upstream application source files, avatar models, images, sounds, fonts, or other assets have been copied.
+- Every future direct reuse must record the exact upstream path, commit, license, copyright notice, modifications, and dependency/asset terms here.
