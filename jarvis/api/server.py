@@ -84,10 +84,8 @@ async def require_api_key(request, call_next):
 
 @app.get("/", include_in_schema=False)
 def web_command_interface():
-    interface = Path(__file__).resolve().parents[2] / "web" / "index.html"
-    if not interface.is_file():
-        raise HTTPException(status_code=404, detail="JARVIS web interface is not installed")
-    return FileResponse(interface, media_type="text/html")
+    """Send the root URL straight to the private administrator sign-in."""
+    return RedirectResponse(url="/admin", status_code=307)
 
 @app.get("/admin", include_in_schema=False)
 def admin_interface():
