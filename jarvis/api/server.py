@@ -28,7 +28,7 @@ from jarvis.devices.pairing import PairingManager
 from jarvis.security.permissions import is_action_allowed
 from jarvis.voice.session import VoiceSessionManager
 from jarvis.voice.pipeline import VoicePipeline, VoiceTurn
-from jarvis.voice.providers import OpenAISpeechProvider, VoiceProviderError
+from jarvis.voice.providers import LocalSpeechProvider, OpenAISpeechProvider, VoiceProviderError
 
 app = FastAPI(title="JARVIS", version="0.5.0", docs_url=None, redoc_url=None, openapi_url=None,
               description="Modular, local-first personal assistant control plane")
@@ -72,7 +72,11 @@ capabilities_registry.register("system.status", lambda: "JARVIS control plane is
 intelligence.decision_engine = DecisionEngine(capabilities_registry.available())
 awareness = SituationalAwareness(devices, tasks, capabilities_registry, event_store)
 voice_sessions = VoiceSessionManager()
-voice_provider = OpenAISpeechProvider()
+voice_provider = (
+    LocalSpeechProvider()
+    if os.getenv("JARVIS_VOICE_PROVIDER", "disabled").strip().casefold() == "local"
+    else OpenAISpeechProvider()
+)
 voice_pipeline = VoicePipeline(voice_sessions, voice_provider, voice_provider, engine.respond) if voice_provider.configured else None
 
 
@@ -404,8 +408,8 @@ def voice_status() -> dict:
     return {
         "conversation_mode": "voice_only",
         "provider_configured": voice_provider.configured,
-        "speech_recognition": "ready" if voice_provider.configured else "configuration_required",
-        "speech_synthesis": "ready" if voice_provider.configured else "configuration_required",
+        "speech_recognition": "ready" if voice_provider.configured else "disabled",
+        "speech_synthesis": "ready" if voice_provider.configured else "disabled",
         "transport": "bounded_audio_clips",
         "streaming": "not_implemented",
     }
@@ -450,7 +454,7 @@ async def process_voice_turn(session_id: str, audio: UploadFile = File(...), x_j
     session = voice_sessions.get(session_id)
     if session is None: raise HTTPException(status_code=404, detail="Voice session not found")
     if not pairing.authenticate(session["device_id"], x_jarvis_device_token): raise HTTPException(status_code=401, detail="Valid paired-device token required")
-    if voice_pipeline is None: raise HTTPException(status_code=503, detail="Configure JARVIS_VOICE_API_KEY to enable speech recognition and synthesis")
+    if voice_pipeline is None: raise HTTPException(status_code=503, detail="Configure a local speech provider or an explicitly approved hosted provider")
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
     if content_type not in {"audio/wav", "audio/webm", "audio/ogg", "audio/mpeg"}: raise HTTPException(status_code=415, detail="Unsupported audio content type")
     audio_bytes = await audio.read(8 * 1024 * 1024 + 1)
