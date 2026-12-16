@@ -23,7 +23,8 @@ def test_pairing_requires_owner_approval_and_returns_one_time_token():
     manager = PairingManager(registry)
     request = manager.request(candidate())
     assert registry.list_devices() == []
-    approved = manager.approve(request["request_id"], request["verification_code"])
+    challenge = manager.owner_details(request["request_id"])
+    approved = manager.approve(request["request_id"], challenge["verification_code"])
     token = approved["device_access_token"]
     assert approved["device"]["paired"] is True
     assert manager.authenticate("android-phone-02", token)
@@ -43,9 +44,9 @@ def test_pairing_rejects_wrong_code_but_allows_limited_retry():
 def test_pairing_rejects_reuse_of_request():
     manager = PairingManager(DeviceRegistry())
     request = manager.request(candidate())
-    manager.approve(request["request_id"], request["verification_code"])
+    manager.approve(request["request_id"], manager.owner_details(request["request_id"])["verification_code"])
     with pytest.raises(ValueError):
-        manager.approve(request["request_id"], request["verification_code"])
+        manager.approve(request["request_id"], manager.owner_details(request["request_id"])["verification_code"])
 
 
 def test_pairing_locks_after_maximum_failed_attempts():
@@ -56,7 +57,7 @@ def test_pairing_locks_after_maximum_failed_attempts():
         with pytest.raises(PermissionError):
             manager.approve(request["request_id"], wrong)
     with pytest.raises(ValueError):
-        manager.approve(request["request_id"], request["verification_code"])
+        manager.approve(request["request_id"], manager.owner_details(request["request_id"])["verification_code"])
 
 
 def test_revocation_removes_device_and_invalidates_credential():
@@ -79,7 +80,7 @@ def test_device_credentials_survive_registry_and_manager_restart(tmp_path):
     first_manager = PairingManager(first_registry)
     request = first_manager.request(candidate())
     approved = first_manager.approve(
-        request["request_id"], request["verification_code"]
+        request["request_id"], first_manager.owner_details(request["request_id"])["verification_code"]
     )
     token = approved["device_access_token"]
 
