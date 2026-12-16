@@ -189,6 +189,15 @@ def request_device_pairing(request: PairingRequest) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.get("/pairing/pending/{request_id}")
+def get_pending_pairing(request_id: str) -> dict:
+    """Owner-authenticated review endpoint; pairing codes are never returned to agents."""
+    try:
+        return pairing.owner_details(request_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @app.post("/pairing/approve")
 def approve_device_pairing(request: PairingApproval) -> dict:
     try:
