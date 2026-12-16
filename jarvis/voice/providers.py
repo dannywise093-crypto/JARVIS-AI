@@ -70,7 +70,7 @@ class ElevenLabsSpeechSynthesizer:
                 f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice_id}",
                 headers={"xi-api-key":self.api_key,"Content-Type":"application/json","Accept":"audio/mpeg"},
                 json={"text":spoken_text,"model_id":self.model_id,
-                      "voice_settings":{"stability":0.5,"similarity_boost":0.75}},
+                      "voice_settings":{"stability":0.5,"similarity_boost":0.75,"speed":0.85}},
                 timeout=self.timeout_seconds,
             )
             response.raise_for_status()
