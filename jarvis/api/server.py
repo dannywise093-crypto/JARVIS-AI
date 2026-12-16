@@ -29,6 +29,7 @@ from jarvis.security.permissions import is_action_allowed
 from jarvis.voice.session import VoiceSessionManager
 from jarvis.voice.pipeline import VoicePipeline, VoiceTurn
 from jarvis.voice.providers import LocalSpeechProvider, OpenAISpeechProvider, VoiceProviderError
+from jarvis.runtime.registry import RuntimeRegistry, SUPPORTED_PLATFORMS
 
 app = FastAPI(title="JARVIS", version="0.5.0", docs_url=None, redoc_url=None, openapi_url=None,
               description="Modular, local-first personal assistant control plane")
@@ -64,6 +65,7 @@ devices = DeviceRegistry(
     offline_after_seconds=int(os.getenv("JARVIS_DEVICE_OFFLINE_AFTER_SECONDS", "90")),
 )
 pairing = PairingManager(devices)
+runtime_registry = RuntimeRegistry()
 android_apps = AndroidAppRegistry(
     allowed_packages=os.getenv("JARVIS_ANDROID_ALLOWED_PACKAGES", "").split(",")
 )
@@ -291,6 +293,33 @@ def system_awareness(task_limit: int = 20) -> dict:
 def recent_system_events(limit: int = 50) -> dict:
     """Return the durable, newest-first system event timeline."""
     return {"events": event_store.recent(limit)}
+
+
+@app.get("/runtime/platforms")
+def runtime_platforms() -> dict:
+    """Return the cross-platform target matrix without claiming uninstalled agents exist."""
+    installed = runtime_registry.inventory()
+    return {
+        "mode": "central_control_plane",
+        "platforms": installed,
+        "supported_count": len(SUPPORTED_PLATFORMS),
+        "installed_count": sum(1 for item in installed if item["installed"]),
+        "execution_ready": False,
+        "note": "A platform becomes operational only after its authenticated device agent and adapter are installed and verified.",
+    }
+
+
+@app.get("/runtime/status")
+def runtime_status() -> dict:
+    """Report central service state separately from remote device-agent availability."""
+    installed = runtime_registry.inventory()
+    return {
+        "control_plane": "online",
+        "device_agents": "not_connected" if not any(x["installed"] for x in installed) else "adapters_registered",
+        "platforms_installed": [x["platform"] for x in installed if x["installed"]],
+        "platforms_pending": [x["platform"] for x in installed if not x["installed"]],
+        "remote_execution": "disabled_until_authenticated_adapters_are_installed",
+    }
 
 
 @app.get("/health")
