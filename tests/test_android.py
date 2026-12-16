@@ -25,7 +25,7 @@ def test_android_registry_rejects_invalid_package_names():
 def test_android_launch_endpoint_requires_confirmation_and_allowlist(monkeypatch):
     from jarvis.api import server
     monkeypatch.setattr(server, "android_apps", AndroidAppRegistry(["com.android.settings"]))
-    client = TestClient(server.app)
+    client = TestClient(server.app, headers={"Authorization": "Bearer test-token"})
     denied = client.post("/android/launch/prepare", json={"package_name": "com.android.settings"})
     assert denied.status_code == 403
     allowed = client.post("/android/launch/prepare", json={
