@@ -15,6 +15,7 @@ class PendingPairing:
     code_hash: str
     expires_at: float
     failed_attempts: int = 0
+    verification_code: str = ""
 
 
 class PairingManager:
@@ -40,10 +41,30 @@ class PairingManager:
             ),
             code_hash=self._hash(code),
             expires_at=time.monotonic() + self.ttl_seconds,
+            verification_code=code,
         )
-        return {"request_id": request_id, "verification_code": code,
+        return {"request_id": request_id,
                 "expires_in_seconds": self.ttl_seconds,
-                "instruction": "Verify the device identity and approve this request on the trusted JARVIS controller."}
+                "instruction": "The trusted owner must review and approve this request."}
+
+    def owner_details(self, request_id: str) -> dict:
+        """Return the verification challenge only to the owner-authenticated API."""
+        pending = self._pending.get(request_id)
+        if pending is None or time.monotonic() > pending.expires_at:
+            self._pending.pop(request_id, None)
+            raise ValueError("Pairing request is missing or expired")
+        return {
+            "request_id": request_id,
+            "device": {
+                "device_id": pending.device.device_id,
+                "name": pending.device.name,
+                "platform": pending.device.platform,
+                "adapter": pending.device.adapter,
+                "capabilities": list(pending.device.capabilities),
+            },
+            "verification_code": pending.verification_code,
+            "expires_in_seconds": max(0, int(pending.expires_at - time.monotonic())),
+        }
 
     def approve(self, request_id: str, verification_code: str) -> dict:
         pending = self._pending.get(request_id)
