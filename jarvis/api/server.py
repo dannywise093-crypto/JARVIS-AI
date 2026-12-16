@@ -37,8 +37,13 @@ app = FastAPI(title="JARVIS", version="0.5.0", docs_url=None, redoc_url=None, op
 @app.middleware("http")
 async def require_api_key(request, call_next):
     # Public health checks are intentionally minimal; every operational route requires a secret.
-    if request.url.path == "/health":
-        return await call_next(request)
+    if request.url.path in {"/health", "/"}:
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        return response
     expected = os.getenv("JARVIS_API_TOKEN", "")
     supplied = request.headers.get("authorization", "")
     if not expected or not hmac.compare_digest(supplied, "Bearer " + expected):
