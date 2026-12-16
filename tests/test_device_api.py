@@ -2,7 +2,10 @@ from fastapi.testclient import TestClient
 
 from jarvis.api.server import app, devices, pairing
 
-client = TestClient(app, headers={"Authorization": "Bearer test-token"})
+client = TestClient(app, headers={
+    "Authorization": "Bearer test-token",
+    "X-Jarvis-Owner-Token": "test-owner-token",
+})
 
 
 def test_device_heartbeat_requires_valid_token():
@@ -48,3 +51,18 @@ def test_pairing_api_and_authenticated_heartbeat():
         headers={"X-Jarvis-Device-Token": "incorrect"},
     )
     assert denied.status_code == 401
+
+
+def test_pairing_review_requires_separate_owner_credential():
+    from jarvis.api.server import app
+    ownerless_client = TestClient(app, headers={"Authorization": "Bearer test-token"})
+    requested = ownerless_client.post("/pairing/request", json={
+        "device_id": "test-owner-gate",
+        "name": "Owner Gate Test",
+        "platform": "linux",
+        "adapter": "test-agent",
+        "capabilities": ["device.status"],
+    })
+    assert requested.status_code == 201
+    response = ownerless_client.get(f"/pairing/pending/{requested.json()['request_id']}")
+    assert response.status_code == 403
