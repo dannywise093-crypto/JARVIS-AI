@@ -555,7 +555,7 @@ def voice_status() -> dict:
         "speech_recognition": "ready" if voice_provider.configured else "not_configured",
         "speech_synthesis": "elevenlabs_flash_ready" if voice_synthesizer.configured else "elevenlabs_credentials_or_voice_id_missing",
         "speech_synthesis_provider": "ElevenLabs",
-        "speech_synthesis_model": voice_synthesizer.model_id,
+        "speech_synthesis_model": "ElevenLabs default (model_id omitted)",
         "selected_voice_configured": bool(voice_synthesizer.voice_id),
         "transport": "bounded_audio_clips",
         "streaming": "not_implemented",
