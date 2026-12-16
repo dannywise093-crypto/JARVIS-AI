@@ -20,7 +20,7 @@ A universal system cannot bypass the security model of every operating system or
 - SQLite conversation and task storage.
 - Explicit capability registry and permission gates.
 - Android package allowlist and confirmation-gated launch-request preparation.
-- Native Android companion project with a local service connection check.
+- Cross-platform runtime contracts for Android, iOS, Windows, Linux, macOS, servers, IoT and network targets; platform agents remain separate from the central system.
 - Initial paired-device inventory and a typed adapter contract.
 - Device inventory currently starts empty; automatic network scanning and remote device execution are not implemented.
 
@@ -38,9 +38,9 @@ uvicorn jarvis.api.server:app --host 127.0.0.1 --port 8000
 
 Check `http://127.0.0.1:8000/health` and `http://127.0.0.1:8000/devices`.
 
-## Android / Termux
+## Cross-platform runtime
 
-The Python control plane can be developed in Termux. The Android companion is a separate native project under `android/`. Android limits access to other apps and system functions; integrations must use supported Android APIs and explicit permissions.
+JARVIS is delivered as a central control plane plus separately installed, permission-scoped device agents. It is not an Android APK or Android-first application. Each operating system requires its own supported agent and adapter; platform names in the support matrix do not imply those agents are already available. No universal remote-control capability is enabled until authenticated adapters are installed and verified.
 
 ## Development
 
