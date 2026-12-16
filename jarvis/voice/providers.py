@@ -63,11 +63,13 @@ class ElevenLabsSpeechSynthesizer:
             raise VoiceProviderError("Configure the ElevenLabs API key and voice ID in the server environment")
         if not isinstance(text,str) or not text.strip() or len(text)>5000:
             raise VoiceProviderError("Speech text is empty or exceeds the 5000-character limit")
+        # Preserve J.A.R.V.I.S. in written replies, but pronounce it as one word in audio.
+        spoken_text = text.replace("J.A.R.V.I.S.", "Jarvis").replace("J.A.R.V.I.S", "Jarvis")
         try:
             response = httpx.post(
                 f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice_id}",
                 headers={"xi-api-key":self.api_key,"Content-Type":"application/json","Accept":"audio/mpeg"},
-                json={"text":text,"model_id":self.model_id,
+                json={"text":spoken_text,"model_id":self.model_id,
                       "voice_settings":{"stability":0.5,"similarity_boost":0.75}},
                 timeout=self.timeout_seconds,
             )
