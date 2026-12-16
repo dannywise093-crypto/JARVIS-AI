@@ -10,9 +10,11 @@ and explicitly granted by its owner.
 ## Architecture
 
 1. Identity: each enrolled agent has a stable device ID, platform and agent version.
-2. Pairing: the owner approves enrollment through the trusted controller.
-   The agent receives a one-time-issued credential; only a one-way hash is
-   persisted by the control plane.
+2. Pairing: enrollment requests do not receive the verification code. The
+   trusted owner reviews pending device details using a separate
+   `JARVIS_PAIRING_OWNER_TOKEN`, then approves with that code. The agent
+   receives a one-time-issued device credential; only a one-way hash is
+   persisted by the control plane. Never place the owner token on device agents.
 3. Transport: HTTPS is the initial remote transport. Local transports
    (USB/Bluetooth/LAN) may be added behind the same message contract.
 4. Authorization: every operation is checked against the paired device,
