@@ -24,7 +24,7 @@ def test_channel_applies_frame_count_backpressure():
 
 
 def test_channel_applies_total_byte_limit():
-    channel = AudioFrameChannel(max_frames=4, max_frame_bytes=8, max_total_bytes=4)
+    channel = AudioFrameChannel(max_frames=4, max_frame_bytes=4, max_total_bytes=4)
     channel.publish(b"\x01\x00", FMT)
     channel.publish(b"\x02\x00", FMT)
     with pytest.raises(BufferError):
