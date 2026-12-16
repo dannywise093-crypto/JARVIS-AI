@@ -77,6 +77,6 @@ def test_status_action_endpoint_is_live():
 
 def test_unregistered_action_endpoint_is_blocked():
     from jarvis.api.server import app
-    client = TestClient(app)
+    client = TestClient(app, headers={"Authorization": "Bearer test-token"})
     response = client.post("/actions/system.shell", json={})
     assert response.status_code == 403
