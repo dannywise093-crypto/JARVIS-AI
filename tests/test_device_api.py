@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from jarvis.api.server import app, devices, pairing
 
-client = TestClient(app)
+client = TestClient(app, headers={"Authorization": "Bearer test-token"})
 
 
 def test_device_heartbeat_requires_valid_token():
@@ -22,10 +22,15 @@ def test_pairing_api_and_authenticated_heartbeat():
     })
     assert requested.status_code == 201
     request_data = requested.json()
+    assert "verification_code" not in request_data
+
+    owner_review = client.get(f"/pairing/pending/{request_data['request_id']}")
+    assert owner_review.status_code == 200
+    assert owner_review.json()["device"]["device_id"] == device_id
 
     approved = client.post("/pairing/approve", json={
         "request_id": request_data["request_id"],
-        "verification_code": request_data["verification_code"],
+        "verification_code": owner_review.json()["verification_code"],
     })
     assert approved.status_code == 200
     token = approved.json()["device_access_token"]
