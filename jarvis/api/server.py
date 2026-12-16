@@ -32,7 +32,7 @@ from jarvis.devices.pairing import PairingManager
 from jarvis.security.permissions import is_action_allowed
 from jarvis.voice.session import VoiceSessionManager
 from jarvis.voice.pipeline import VoicePipeline, VoiceTurn
-from jarvis.voice.providers import LocalSpeechProvider, OpenAISpeechProvider, VoiceProviderError
+from jarvis.voice.providers import LocalSpeechProvider, OpenAISpeechProvider, ElevenLabsSpeechSynthesizer, VoiceProviderError
 from jarvis.runtime.registry import RuntimeRegistry, SUPPORTED_PLATFORMS
 
 app = FastAPI(title="JARVIS", version="0.5.0", docs_url=None, redoc_url=None, openapi_url=None,
@@ -160,7 +160,11 @@ voice_provider = (
     if os.getenv("JARVIS_VOICE_PROVIDER", "disabled").strip().casefold() == "local"
     else OpenAISpeechProvider()
 )
-voice_pipeline = VoicePipeline(voice_sessions, voice_provider, voice_provider, engine.respond) if voice_provider.configured else None
+voice_synthesizer = ElevenLabsSpeechSynthesizer()
+voice_pipeline = (
+    VoicePipeline(voice_sessions, voice_provider, voice_synthesizer, engine.respond)
+    if voice_provider.configured and voice_synthesizer.configured else None
+)
 
 
 async def _publish_awareness_snapshot() -> None:
@@ -547,11 +551,15 @@ class VoiceSessionRequest(BaseModel):
 def voice_status() -> dict:
     return {
         "conversation_mode": "voice_only",
-        "provider_configured": voice_provider.configured,
-        "speech_recognition": "ready" if voice_provider.configured else "disabled",
-        "speech_synthesis": "ready" if voice_provider.configured else "disabled",
+        "provider_configured": bool(voice_provider.configured and voice_synthesizer.configured),
+        "speech_recognition": "ready" if voice_provider.configured else "not_configured",
+        "speech_synthesis": "elevenlabs_flash_ready" if voice_synthesizer.configured else "elevenlabs_credentials_or_voice_id_missing",
+        "speech_synthesis_provider": "ElevenLabs",
+        "speech_synthesis_model": voice_synthesizer.model_id,
+        "selected_voice_configured": bool(voice_synthesizer.voice_id),
         "transport": "bounded_audio_clips",
         "streaming": "not_implemented",
+        "browser_voice_fallback": False,
     }
 
 
