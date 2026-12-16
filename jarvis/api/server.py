@@ -56,12 +56,15 @@ def web_command_interface():
 engine = ConversationEngine()
 planner = TaskPlanner()
 intelligence = IntelligenceCore(planner=planner)
-memory = MemoryStore()
-tasks = TaskStore()
-event_store = EventStore()
+# Keep all durable JARVIS state in one configurable SQLite database. On hosts
+# with persistent storage, point JARVIS_DATABASE_PATH at the mounted disk.
+database_path = os.getenv("JARVIS_DATABASE_PATH", "data/jarvis.sqlite3")
+memory = MemoryStore(database_path)
+tasks = TaskStore(database_path)
+event_store = EventStore(database_path)
 event_bus = SystemEventBus(event_store)
 devices = DeviceRegistry(
-    database_path=os.getenv("JARVIS_DEVICE_DB_PATH", "data/devices.sqlite3"),
+    database_path=database_path,
     offline_after_seconds=int(os.getenv("JARVIS_DEVICE_OFFLINE_AFTER_SECONDS", "90")),
 )
 pairing = PairingManager(devices)
