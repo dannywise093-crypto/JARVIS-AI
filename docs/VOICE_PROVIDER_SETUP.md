@@ -1,37 +1,45 @@
-# Configure real JARVIS speech
+# JARVIS speech provider setup
 
-JARVIS now includes an OpenAI-compatible speech provider adapter. It calls a
-configured provider's speech-to-text and text-to-speech endpoints; it does not
-contain a bundled speech model and does not ship with credentials.
+JARVIS supports two speech-provider modes.
 
-## Environment configuration
+## Local self-hosted mode (no API usage fees)
 
-Set these variables in the runtime environment (or a private, untracked .env):
+Set these variables on the JARVIS API host:
 
-- `JARVIS_VOICE_API_KEY`: provider API key.
-- `JARVIS_VOICE_BASE_URL`: API base URL; defaults to
-  `https://api.openai.com/v1`.
-- `JARVIS_STT_MODEL`: speech recognition model; defaults to `whisper-1`.
-- `JARVIS_TTS_MODEL`: speech synthesis model; defaults to `tts-1`.
-- `JARVIS_TTS_VOICE`: supported voice name; defaults to `alloy`.
+- `JARVIS_VOICE_PROVIDER=local`
+- `JARVIS_LOCAL_VOICE_BASE_URL=http://127.0.0.1:8080/v1`
+- `JARVIS_LOCAL_STT_MODEL=whisper-1`
+- `JARVIS_LOCAL_TTS_MODEL=tts-1`
+- `JARVIS_LOCAL_TTS_VOICE=alloy`
 
-The configured provider must implement OpenAI-compatible endpoints:
-`POST /audio/transcriptions` (multipart audio + model, JSON `text`) and
-`POST /audio/speech` (JSON model/voice/input/response_format, audio response).
+The endpoint must be a trusted self-hosted service implementing:
 
-Never commit an API key, include it in a mobile app, or expose it to browser
-JavaScript. For production, proxy speech calls through an authenticated
-backend or use a provider credential broker with per-device authorization.
+- `POST /audio/transcriptions`: multipart audio and model, returning JSON
+  with a string `text`.
+- `POST /audio/speech`: JSON model, voice, input and response_format,
+  returning audio bytes.
 
-## API flow
+The local adapter sends no API key. Do not expose an unauthenticated speech
+server to the public internet. Use a private network and TLS if traffic leaves
+the host.
 
-1. Create a voice session for a paired device with `POST /voice/sessions`.
-2. Send a recorded audio clip as multipart field `audio` to
-   `POST /voice/turns/{session_id}`.
-3. The response is MP3 audio bytes. The transcript is not returned or stored.
-4. Pause, resume or close the session using the matching session endpoint.
+**Important:** localhost means the machine/container running the JARVIS API.
+When the API runs on Render, localhost is the Render container, not the user's
+Android phone. A phone-hosted model cannot be reached through this URL. It
+requires a secure reachable endpoint or running the API and speech service
+together on the same device/host.
 
-The API currently processes bounded audio clips, not continuous low-latency
-streaming. Native microphone capture, speaker playback, VAD, wake-word support
-and barge-in remain platform-adapter work. Use HTTPS and authentication before
-making this API reachable beyond loopback.
+## Hosted mode (may cost money)
+
+The existing OpenAI-compatible hosted provider uses `JARVIS_VOICE_API_KEY`
+and the `JARVIS_VOICE_BASE_URL`, `JARVIS_STT_MODEL`, `JARVIS_TTS_MODEL`
+and `JARVIS_TTS_VOICE` settings. Leave the key blank and provider disabled
+unless hosted usage is intentionally approved.
+
+## Audio pipeline
+
+The API accepts bounded audio clips from authenticated paired devices and
+returns audio only. Transcripts and raw audio are not persisted by the voice
+pipeline. Continuous streaming, wake-word detection, native microphone and
+speaker integration, and interruption handling remain separate development
+tasks.
