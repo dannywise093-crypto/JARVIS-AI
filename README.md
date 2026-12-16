@@ -70,3 +70,7 @@ This is currently bounded clip-based voice interaction, not continuous
 full-duplex conversation. Native microphone/speaker adapters, streaming,
 voice activity detection and interruption handling are still being built.
 See `docs/VOICE_PROVIDER_SETUP.md` and `docs/VOICE_ADAPTER_CONTRACT.md`.
+
+## Deployment routing
+
+The public root route redirects to the private administrator sign-in at `/admin`.
