@@ -32,6 +32,19 @@ button{background:linear-gradient(135deg,#1c8299,#14556e);border:1px solid #48c8
 <label class="card">API access token<input id="apiToken" type="password" autocomplete="off" spellcheck="false" placeholder="JARVIS_API_TOKEN"></label>
 <label class="card">Owner approval token<input id="ownerToken" type="password" autocomplete="off" spellcheck="false" placeholder="JARVIS_PAIRING_OWNER_TOKEN"></label>
 </div>
+<div class="panel" style="margin:14px 0;background:#0d1b2b">
+<div class="panel-head"><h2>REGISTER A DEVICE REQUEST</h2><span class="sub">Create an enrollment record</span></div>
+<p class="sub">This creates a pending request in JARVIS. It does not install a device agent or connect the device yet.</p>
+<div class="grid" style="margin:14px 0">
+<label class="card">Device ID<input id="newDeviceId" maxlength="128" autocomplete="off" placeholder="e.g. my-windows-pc"></label>
+<label class="card">Device name<input id="newDeviceName" maxlength="100" autocomplete="off" placeholder="e.g. My Windows PC"></label>
+<label class="card">Platform<select id="newDevicePlatform"><option value="android">Android</option><option value="windows">Windows</option><option value="linux">Linux</option><option value="macos">macOS</option><option value="server">Server</option><option value="iot">IoT</option><option value="other">Other</option></select></label>
+<label class="card">Agent adapter<input id="newDeviceAdapter" maxlength="80" autocomplete="off" value="generic-companion" placeholder="e.g. windows-companion"></label>
+<label class="card" style="grid-column:1/-1">Requested capabilities (comma-separated)<input id="newDeviceCapabilities" maxlength="500" autocomplete="off" value="device.status" placeholder="device.status, audio.status"></label>
+</div>
+<button type="button" id="createPairingRequest">Create pairing request</button>
+<div class="list" id="newPairingResult" aria-live="polite">Fill in the device details to create a pending request.</div>
+</div>
 <div class="panel-head"><h2>REVIEW A DEVICE REQUEST</h2><button type="button" id="loadDevices" class="secondary">Load paired devices</button></div>
 <div class="grid" style="margin:14px 0">
 <label class="card">Pairing request ID<input id="requestId" autocomplete="off" placeholder="Paste request ID from the requesting device"></label>
@@ -54,6 +67,18 @@ button{background:linear-gradient(135deg,#1c8299,#14556e);border:1px solid #48c8
 const $=id=>document.getElementById(id);
 async function api(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};const token=$('apiToken')?.value.trim();if(token)headers.Authorization='Bearer '+token;const r=await fetch(path,{...options,headers,cache:'no-store'});const data=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw new Error(data.detail||'Request failed ('+r.status+')');return data}
 function ownerHeaders(){const token=$('ownerToken').value.trim();if(!token)throw new Error('Enter the owner approval token.');return {'X-Jarvis-Owner-Token':token}}
+$('createPairingRequest').addEventListener('click',async()=>{
+ try{
+  const device_id=$('newDeviceId').value.trim(),name=$('newDeviceName').value.trim(),platform=$('newDevicePlatform').value,adapter=$('newDeviceAdapter').value.trim();
+  const capabilities=$('newDeviceCapabilities').value.split(',').map(x=>x.trim()).filter(Boolean);
+  if(!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(device_id))throw new Error('Use a device ID of 3–128 letters, numbers, dots, underscores, colons or hyphens.');
+  if(!name||!adapter)throw new Error('Enter a device name and adapter.');
+  const d=await api('/pairing/request',{method:'POST',body:JSON.stringify({device_id,name,platform,adapter,capabilities})});
+  $('requestId').value=d.request_id;
+  $('newPairingResult').textContent='PENDING REQUEST CREATED\\nRequest ID: '+d.request_id+'\\nExpires in: '+d.expires_in_seconds+' seconds\\nNext: use Inspect request, review the device details, then approve only if you recognize it.';
+  $('pairingResult').textContent='A pending request is ready for owner review.';
+ }catch(e){$('newPairingResult').textContent=e.message}
+});
 $('inspectRequest').addEventListener('click',async()=>{try{const id=$('requestId').value.trim();if(!id)throw new Error('Enter the pairing request ID.');const d=await api('/pairing/pending/'+encodeURIComponent(id),{headers:ownerHeaders()});$('pairingResult').textContent=JSON.stringify(d,null,2)}catch(e){$('pairingResult').textContent=e.message}});
 $('approveRequest').addEventListener('click',async()=>{try{const id=$('requestId').value.trim(),code=$('verificationCode').value.trim();if(!id||!/^\d{6}$/.test(code))throw new Error('Enter the request ID and six-digit code.');const d=await api('/pairing/approve',{method:'POST',headers:ownerHeaders(),body:JSON.stringify({request_id:id,verification_code:code})});$('pairingResult').textContent='DEVICE PAIRED. Save the device credential shown below now; it is only returned once.\n'+JSON.stringify(d,null,2);$('verificationCode').value='';await loadPairedDevices()}catch(e){$('pairingResult').textContent=e.message}});
 async function loadPairedDevices(){const d=await api('/devices');const box=$('pairedDevices');box.replaceChildren();for(const device of (d.devices||[])){const row=document.createElement('div');row.className='panel';const label=document.createElement('span');label.textContent=(device.name||device.device_id)+' · '+device.platform+' · '+device.connection_status;const btn=document.createElement('button');btn.className='secondary';btn.textContent='Revoke';btn.addEventListener('click',async()=>{if(!confirm('Revoke this device and invalidate its credential?'))return;try{await api('/devices/'+encodeURIComponent(device.device_id),{method:'DELETE'});await loadPairedDevices()}catch(e){$('pairingResult').textContent=e.message}});row.append(label,btn);box.append(row)}if(!d.devices?.length)box.textContent='No paired devices.'}
