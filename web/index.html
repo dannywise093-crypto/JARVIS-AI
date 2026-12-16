@@ -1,90 +1,31 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07111f"><title>J.A.R.V.I.S — Command Interface</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#030b14">
+<title>J.A.R.V.I.S — Private System</title>
 <style>
-:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2b;--line:#1c3850;--cyan:#52d8ee;--muted:#8ba5b8;--text:#e8f4fa;--green:#63e6ad}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#12344b 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui, sans-serif}
-header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);position:sticky;top:0;background:#07111feF;backdrop-filter:blur(14px);z-index:2}
-.brand{display:flex;align-items:center;gap:12px;letter-spacing:.16em;font-weight:800}.orb{width:36px;height:36px;border:2px solid var(--cyan);border-radius:50%;box-shadow:0 0 18px #52d8ee66,inset 0 0 12px #52d8ee44;position:relative}.orb:after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 15px var(--cyan)}
-.status{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}.dot{width:8px;height:8px;border-radius:50%;background:#8797a5}.dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
-main{max-width:1120px;margin:auto;padding:30px 18px 60px}.hero{text-align:center;padding:34px 10px 28px}.eyebrow{color:var(--cyan);letter-spacing:.22em;font-size:11px;font-weight:700}.hero h1{font-size:clamp(28px,6vw,48px);letter-spacing:.08em;margin:8px 0}.hero p{color:var(--muted);margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}.card{background:linear-gradient(145deg,#102337,#0a1726);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}.card h2{font-size:13px;letter-spacing:.12em;color:var(--cyan);margin:0 0 12px}.metric{font-size:21px;font-weight:700}.sub{font-size:12px;color:var(--muted);margin-top:4px}
-.panel{background:#0a1827;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.panel h2{font-size:14px;letter-spacing:.12em;color:var(--cyan);margin:0}
-button{background:linear-gradient(135deg,#1c8299,#14556e);border:1px solid #48c8df;color:white;border-radius:10px;padding:11px 15px;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{background:#102437;border-color:var(--line);color:var(--text)}
-
-.list{color:var(--muted);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}.notice{color:#d4c28b;font-size:12px;margin-top:14px}
-@media(max-width:720px){.grid{grid-template-columns:1fr}.hero{padding-top:26px}.card{padding:15px}header{padding:14px 16px}}
-</style></head>
+:root{color-scheme:dark;--bg:#030b14;--panel:#081a29;--line:#16445b;--cyan:#54e5ff;--muted:#8aaebe;--text:#e8faff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 42%,#0b3047 0,#061522 38%,#030b14 75%);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,560px);text-align:center;padding:34px 26px;background:#081a29eF;border:1px solid var(--line);border-radius:20px;box-shadow:0 0 55px #087ba533}
+.brand{letter-spacing:.35em;color:var(--cyan);font-weight:800;font-size:13px}
+.orb{width:100px;height:100px;margin:26px auto;border:2px solid var(--cyan);border-radius:50%;position:relative;box-shadow:0 0 24px #36dfff99,inset 0 0 28px #26b8e966}
+.orb:after{content:"";position:absolute;inset:34px;border-radius:50%;background:#b9f8ff;box-shadow:0 0 25px 12px #32cfff99}
+h1{font-size:clamp(27px,6vw,38px);margin:8px 0}p{color:var(--muted)}
+a{display:inline-block;margin-top:18px;padding:13px 22px;border:1px solid var(--cyan);border-radius:9px;background:#0b4965;color:white;text-decoration:none;font-weight:700}
+.note{font-size:12px;margin-top:22px}
+</style>
+</head>
 <body>
-<header><div class="brand"><span class="orb"></span><span>J.A.R.V.I.S</span></div><div class="status"><span class="dot" id="dot"></span><span id="connection">CONNECTING</span></div></header>
 <main>
-<section class="hero"><div class="eyebrow">UNIVERSAL SYSTEM INTERFACE</div><h1>COMMAND CENTER</h1><p>One interface. Connected systems. Controlled operations.</p></section>
-<section class="grid">
-<div class="card"><h2>CORE STATUS</h2><div class="metric" id="core">Checking…</div><div class="sub" id="version">API connection</div></div>
-<div class="card"><h2>CONNECTED DEVICES</h2><div class="metric" id="deviceCount">—</div><div class="sub">Explicitly paired devices</div></div>
-<div class="card"><h2>ACTIVE TASKS</h2><div class="metric" id="taskCount">—</div><div class="sub">Recent system activity</div></div>
-</section>
-<section class="panel" id="ownerPanel">
-<div class="panel-head"><h2>OWNER ACCESS · DEVICE PAIRING</h2><span class="sub">Credentials stay in this page's memory only.</span></div>
-<div class="grid" style="margin:14px 0">
-<label class="card">API access token<input id="apiToken" type="password" autocomplete="off" spellcheck="false" placeholder="JARVIS_API_TOKEN"></label>
-<label class="card">Owner approval token<input id="ownerToken" type="password" autocomplete="off" spellcheck="false" placeholder="JARVIS_PAIRING_OWNER_TOKEN"></label>
-</div>
-<div class="panel" style="margin:14px 0;background:#0d1b2b">
-<div class="panel-head"><h2>REGISTER A DEVICE REQUEST</h2><span class="sub">Create an enrollment record</span></div>
-<p class="sub">This creates a pending request in JARVIS. It does not install a device agent or connect the device yet.</p>
-<div class="grid" style="margin:14px 0">
-<label class="card">Device ID<input id="newDeviceId" maxlength="128" autocomplete="off" placeholder="e.g. my-windows-pc"></label>
-<label class="card">Device name<input id="newDeviceName" maxlength="100" autocomplete="off" placeholder="e.g. My Windows PC"></label>
-<label class="card">Platform<select id="newDevicePlatform"><option value="android">Android</option><option value="windows">Windows</option><option value="linux">Linux</option><option value="macos">macOS</option><option value="server">Server</option><option value="iot">IoT</option><option value="other">Other</option></select></label>
-<label class="card">Agent adapter<input id="newDeviceAdapter" maxlength="80" autocomplete="off" value="generic-companion" placeholder="e.g. windows-companion"></label>
-<label class="card" style="grid-column:1/-1">Requested capabilities (comma-separated)<input id="newDeviceCapabilities" maxlength="500" autocomplete="off" value="device.status" placeholder="device.status, audio.status"></label>
-</div>
-<button type="button" id="createPairingRequest">Create pairing request</button>
-<div class="list" id="newPairingResult" aria-live="polite">Fill in the device details to create a pending request.</div>
-</div>
-<div class="panel-head"><h2>REVIEW A DEVICE REQUEST</h2><button type="button" id="loadDevices" class="secondary">Load paired devices</button></div>
-<div class="grid" style="margin:14px 0">
-<label class="card">Pairing request ID<input id="requestId" autocomplete="off" placeholder="Paste request ID from the requesting device"></label>
-<label class="card">Six-digit verification code<input id="verificationCode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"></label>
-</div>
-<div class="panel-head"><button type="button" id="inspectRequest">Inspect request</button><button type="button" id="approveRequest">Approve device</button></div>
-<div class="list" id="pairingResult" aria-live="polite">Enter both credentials, then inspect a pending request.</div>
-<div class="notice">Never share these credentials. They are not saved to browser storage. Only approve devices you recognize. Pending requests currently expire and are lost if the backend restarts.</div>
-<div class="list" id="pairedDevices" aria-live="polite"></div>
-</section>\n<section class="panel"><div class="panel-head"><h2>VOICE CONVERSATION</h2><button class="secondary" type="button" id="refresh">Refresh status</button></div>
-<div class="metric" id="voiceState">VOICE ENGINE NOT CONNECTED</div><div class="sub">JARVIS conversation will use microphone input and spoken audio responses. Text chat is not offered.</div>
-<div class="notice">Voice capture, speech recognition, speech synthesis and playback adapters are still under development. This dashboard does not activate the microphone or simulate a working voice assistant. Device actions remain permission-scoped and require authorization.</div></section>
-<section class="grid">
-<div class="card"><h2>SYSTEM AWARENESS</h2><div class="list" id="awareness">Waiting for backend…</div></div>
-<div class="card"><h2>DEVICE INVENTORY</h2><div class="list" id="devices">Waiting for backend…</div></div>
-<div class="card"><h2>CAPABILITIES</h2><div class="list" id="capabilities">Waiting for backend…</div></div>
-</section>
+<div class="brand">J.A.R.V.I.S · PRIVATE SYSTEM</div>
+<div class="orb" aria-hidden="true"></div>
+<h1>Private access only</h1>
+<p>The JARVIS command centre is restricted to the authorised administrator.</p>
+<a href="/admin">Open administrator sign-in</a>
+<p class="note">Voice conversations, personal memory, device management and system controls are available only after administrator authentication.</p>
 </main>
-<script>
-const $=id=>document.getElementById(id);
-async function api(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};const token=$('apiToken')?.value.trim();if(token)headers.Authorization='Bearer '+token;const r=await fetch(path,{...options,headers,cache:'no-store'});const data=await r.json().catch(()=>({detail:r.statusText}));if(!r.ok)throw new Error(data.detail||'Request failed ('+r.status+')');return data}
-function ownerHeaders(){const token=$('ownerToken').value.trim();if(!token)throw new Error('Enter the owner approval token.');return {'X-Jarvis-Owner-Token':token}}
-$('createPairingRequest').addEventListener('click',async()=>{
- try{
-  const device_id=$('newDeviceId').value.trim(),name=$('newDeviceName').value.trim(),platform=$('newDevicePlatform').value,adapter=$('newDeviceAdapter').value.trim();
-  const capabilities=$('newDeviceCapabilities').value.split(',').map(x=>x.trim()).filter(Boolean);
-  if(!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(device_id))throw new Error('Use a device ID of 3–128 letters, numbers, dots, underscores, colons or hyphens.');
-  if(!name||!adapter)throw new Error('Enter a device name and adapter.');
-  const d=await api('/pairing/request',{method:'POST',body:JSON.stringify({device_id,name,platform,adapter,capabilities})});
-  $('requestId').value=d.request_id;
-  $('newPairingResult').textContent='PENDING REQUEST CREATED\\nRequest ID: '+d.request_id+'\\nExpires in: '+d.expires_in_seconds+' seconds\\nNext: use Inspect request, review the device details, then approve only if you recognize it.';
-  $('pairingResult').textContent='A pending request is ready for owner review.';
- }catch(e){$('newPairingResult').textContent=e.message}
-});
-$('inspectRequest').addEventListener('click',async()=>{try{const id=$('requestId').value.trim();if(!id)throw new Error('Enter the pairing request ID.');const d=await api('/pairing/pending/'+encodeURIComponent(id),{headers:ownerHeaders()});$('pairingResult').textContent=JSON.stringify(d,null,2)}catch(e){$('pairingResult').textContent=e.message}});
-$('approveRequest').addEventListener('click',async()=>{try{const id=$('requestId').value.trim(),code=$('verificationCode').value.trim();if(!id||!/^\d{6}$/.test(code))throw new Error('Enter the request ID and six-digit code.');const d=await api('/pairing/approve',{method:'POST',headers:ownerHeaders(),body:JSON.stringify({request_id:id,verification_code:code})});$('pairingResult').textContent='DEVICE PAIRED. Save the device credential shown below now; it is only returned once.\n'+JSON.stringify(d,null,2);$('verificationCode').value='';await loadPairedDevices()}catch(e){$('pairingResult').textContent=e.message}});
-async function loadPairedDevices(){const d=await api('/devices');const box=$('pairedDevices');box.replaceChildren();for(const device of (d.devices||[])){const row=document.createElement('div');row.className='panel';const label=document.createElement('span');label.textContent=(device.name||device.device_id)+' · '+device.platform+' · '+device.connection_status;const btn=document.createElement('button');btn.className='secondary';btn.textContent='Revoke';btn.addEventListener('click',async()=>{if(!confirm('Revoke this device and invalidate its credential?'))return;try{await api('/devices/'+encodeURIComponent(device.device_id),{method:'DELETE'});await loadPairedDevices()}catch(e){$('pairingResult').textContent=e.message}});row.append(label,btn);box.append(row)}if(!d.devices?.length)box.textContent='No paired devices.'}
-$('loadDevices').addEventListener('click',async()=>{try{await loadPairedDevices()}catch(e){$('pairedDevices').textContent=e.message}});
-window.addEventListener('pagehide',()=>{$('apiToken').value='';$('ownerToken').value='';$('verificationCode').value=''});
-function addMessage(who,text){const el=document.createElement('div');el.className='msg '+who;el.textContent=text;$('chatlog').appendChild(el);$('chatlog').scrollTop=$('chatlog').scrollHeight}
-async function refresh(){let h;try{h=await api('/health');$('dot').className='dot on';$('connection').textContent=h.source_sync==='connected'?'JARVIS · LIVE AWARENESS':'JARVIS · AWARENESS SYNC PENDING';$('core').textContent='ONLINE';$('version').textContent='Awareness source: '+(h.source_sync||'pending')}catch(e){$('dot').className='dot';$('connection').textContent='EDGE UNAVAILABLE';$('core').textContent='OFFLINE';$('version').textContent=e.message;$('awareness').textContent='Awareness service unavailable.';return}const jobs=[['/system/awareness','awareness',v=>JSON.stringify(v,null,2)],['/devices','devices',v=>JSON.stringify(v.devices||[],null,2)],['/capabilities','capabilities',v=>'Installed: '+JSON.stringify(v.installed_adapters||[])+'\\nAvailable: '+(v.available||[]).join(', ')],['/tasks?limit=10','taskCount',v=>String(Array.isArray(v.tasks)?v.tasks.length:0)]];await Promise.all(jobs.map(async([path,id,format])=>{try{const v=await api(path);$(id).textContent=format(v);if(id==='devices')$('deviceCount').textContent=v.count??v.devices?.length??0}catch(e){$(id).textContent='Unavailable: '+e.message}}));if(h.source_sync!=='connected')$('awareness').textContent='SOURCE SYNC PENDING\\n'+$('awareness').textContent}$('refresh').addEventListener('click',refresh);
-refresh();setInterval(refresh,20000);
-</script></body></html>
+</body>
+</html>
