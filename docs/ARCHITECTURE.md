@@ -68,3 +68,12 @@ The awareness layer aggregates the SQLite-backed paired-device inventory, bounde
 JARVIS now has a durable SQLite event store and an in-process observer bus. Pairing approvals, device transitions from offline to online, task creation, task completion and task blocking publish structured events. The `GET /events` endpoint returns a bounded newest-first timeline, and `GET /system/awareness` includes a recent event snapshot. Subscriber exceptions are isolated so one observer cannot prevent other observers from receiving a published event. Events intentionally exclude device access tokens and other credentials.
 
 This is an initial event foundation, not a distributed message broker or push-notification service. Device disconnect detection still depends on heartbeat age and is not emitted as a transition until a later monitor is implemented. Cross-process delivery, event retention policies, authenticated streaming and durable audit controls remain future work.
+
+
+## Central runtime status API
+
+- `GET /runtime/platforms` returns the supported platform matrix and the adapters actually registered in this process.
+- `GET /runtime/status` separates central control-plane health from remote agent availability. An online API does not mean any remote computer is connected or controllable.
+- The central JARVIS system is not distributed as an Android APK. Device agents are separate platform integrations and must use the shared authenticated identity, transport, capability and permission contracts.
+
+These endpoints are protected by the normal JARVIS API bearer-token middleware. The current registry starts empty; no platform is reported as installed until a concrete adapter is registered.
