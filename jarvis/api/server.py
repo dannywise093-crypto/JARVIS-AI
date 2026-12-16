@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 import hmac
 import httpx
 
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -96,7 +96,7 @@ def admin_interface():
     return FileResponse(interface, media_type="text/html")
 
 @app.post("/admin/login")
-async def admin_login(request):
+async def admin_login(request: Request):
     if not _admin_password_configured():
         raise HTTPException(status_code=503, detail="Admin password is not configured on the server")
     ip = request.client.host if request.client else "unknown"
