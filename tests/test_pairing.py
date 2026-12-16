@@ -71,3 +71,22 @@ def test_revocation_removes_device_and_invalidates_credential():
     assert not manager.authenticate("android-phone-02", token)
     assert registry.get("android-phone-02") is None
     assert manager.revoke("android-phone-02") is False
+
+
+def test_device_credentials_survive_registry_and_manager_restart(tmp_path):
+    database = str(tmp_path / "devices.sqlite3")
+    first_registry = DeviceRegistry(database_path=database)
+    first_manager = PairingManager(first_registry)
+    request = first_manager.request(candidate())
+    approved = first_manager.approve(
+        request["request_id"], request["verification_code"]
+    )
+    token = approved["device_access_token"]
+
+    # A fresh manager and database connection represent a service restart.
+    restarted_registry = DeviceRegistry(database_path=database)
+    restarted_manager = PairingManager(restarted_registry)
+    assert restarted_manager.authenticate("android-phone-02", token)
+
+    assert restarted_manager.revoke("android-phone-02")
+    assert not first_manager.authenticate("android-phone-02", token)
