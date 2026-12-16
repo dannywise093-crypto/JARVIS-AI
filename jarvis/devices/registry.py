@@ -100,6 +100,14 @@ class DeviceRegistry:
             ).fetchone()
         return self._with_status(self._record(row))
 
+    def remove(self, device_id: str) -> bool:
+        """Remove a paired device; returns False when it was not registered."""
+        with self._lock, self._db:
+            cursor = self._db.execute(
+                "DELETE FROM paired_devices WHERE device_id = ?", (device_id,)
+            )
+            return cursor.rowcount > 0
+
     def list_devices(self) -> list[dict]:
         with self._lock:
             rows = self._db.execute(
