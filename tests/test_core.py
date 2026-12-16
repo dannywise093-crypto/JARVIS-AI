@@ -69,7 +69,7 @@ def test_task_store_persists_lifecycle(tmp_path):
 
 def test_status_action_endpoint_is_live():
     from jarvis.api.server import app
-    client = TestClient(app)
+    client = TestClient(app, headers={"Authorization": "Bearer test-token"})
     response = client.post("/actions/system.status", json={})
     assert response.status_code == 200
     assert response.json()["status"] == "completed"
