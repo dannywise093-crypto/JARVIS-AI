@@ -57,3 +57,17 @@ def test_pairing_locks_after_maximum_failed_attempts():
             manager.approve(request["request_id"], wrong)
     with pytest.raises(ValueError):
         manager.approve(request["request_id"], request["verification_code"])
+
+
+def test_revocation_removes_device_and_invalidates_credential():
+    registry = DeviceRegistry()
+    manager = PairingManager(registry)
+    request = manager.request(candidate())
+    approved = manager.approve(request["request_id"], request["verification_code"])
+    token = approved["device_access_token"]
+
+    assert manager.authenticate("android-phone-02", token)
+    assert manager.revoke("android-phone-02") is True
+    assert not manager.authenticate("android-phone-02", token)
+    assert registry.get("android-phone-02") is None
+    assert manager.revoke("android-phone-02") is False
