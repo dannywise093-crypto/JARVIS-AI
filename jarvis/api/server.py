@@ -563,6 +563,26 @@ def voice_status() -> dict:
     }
 
 
+class VoiceSpeakRequest(BaseModel):
+    text: str
+
+
+@app.post("/voice/speak")
+def voice_speak(request: VoiceSpeakRequest) -> Response:
+    """Synthesize JARVIS speech using the configured ElevenLabs voice only."""
+    text = request.text.strip()
+    if not text or len(text) > 5000:
+        raise HTTPException(status_code=422, detail="Speech text must contain 1–5000 characters")
+    if not voice_synthesizer.configured:
+        raise HTTPException(status_code=503, detail="ElevenLabs API key and voice ID are not configured")
+    try:
+        audio = voice_synthesizer.synthesize(text)
+    except VoiceProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return Response(content=audio, media_type="audio/mpeg",
+                    headers={"Cache-Control": "no-store", "X-JARVIS-Voice-Provider": "ElevenLabs"})
+
+
 @app.post("/voice/sessions", status_code=201)
 def create_voice_session(request: VoiceSessionRequest, x_jarvis_device_token: str = Header(default="")) -> dict:
     device = devices.get(request.device_id)
