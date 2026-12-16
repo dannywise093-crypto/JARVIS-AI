@@ -234,6 +234,15 @@ def get_device(device_id: str) -> dict:
     return device
 
 
+@app.delete("/devices/{device_id}")
+def revoke_device(device_id: str) -> dict:
+    """Owner-authenticated revocation; device credentials stop working immediately."""
+    if not pairing.revoke(device_id):
+        raise HTTPException(status_code=404, detail="Paired device not found")
+    event_bus.publish("device.revoked", "device_registry", {"device_id": device_id})
+    return {"device_id": device_id, "revoked": True, "credentials_valid": False}
+
+
 @app.get("/android/apps")
 def android_app_allowlist() -> dict:
     return {"allowed_packages": android_apps.available(),
