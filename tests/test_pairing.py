@@ -34,10 +34,11 @@ def test_pairing_requires_owner_approval_and_returns_one_time_token():
 def test_pairing_rejects_wrong_code_but_allows_limited_retry():
     manager = PairingManager(DeviceRegistry())
     request = manager.request(candidate())
-    wrong = "000000" if request["verification_code"] != "000000" else "000001"
+    code = manager.owner_details(request["request_id"])["verification_code"]
+    wrong = "000000" if code != "000000" else "000001"
     with pytest.raises(PermissionError):
         manager.approve(request["request_id"], wrong)
-    approved = manager.approve(request["request_id"], request["verification_code"])
+    approved = manager.approve(request["request_id"], code)
     assert approved["device"]["paired"] is True
 
 
@@ -52,7 +53,8 @@ def test_pairing_rejects_reuse_of_request():
 def test_pairing_locks_after_maximum_failed_attempts():
     manager = PairingManager(DeviceRegistry(), max_attempts=2)
     request = manager.request(candidate())
-    wrong = "000000" if request["verification_code"] != "000000" else "000001"
+    code = manager.owner_details(request["request_id"])["verification_code"]
+    wrong = "000000" if code != "000000" else "000001"
     for _ in range(2):
         with pytest.raises(PermissionError):
             manager.approve(request["request_id"], wrong)
@@ -64,7 +66,7 @@ def test_revocation_removes_device_and_invalidates_credential():
     registry = DeviceRegistry()
     manager = PairingManager(registry)
     request = manager.request(candidate())
-    approved = manager.approve(request["request_id"], request["verification_code"])
+    approved = manager.approve(request["request_id"], code)
     token = approved["device_access_token"]
 
     assert manager.authenticate("android-phone-02", token)
