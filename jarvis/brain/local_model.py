@@ -4,8 +4,12 @@ The model server must be operated by the user and reachable from the JARVIS
 backend. This adapter never downloads models or opens network ports itself.
 """
 import os
+import logging
 
 import httpx
+
+
+logger = logging.getLogger(__name__)
 
 
 class LocalModelError(RuntimeError):
@@ -128,7 +132,25 @@ class GeminiChatProvider:
             ])
             self._history = self._history[-16:]
             return answer[:8000]
+        except httpx.HTTPStatusError as exc:
+            # Log only Google's bounded error response, never request headers or API keys.
+            try:
+                detail = exc.response.json().get("error", {})
+                reason = str(detail.get("message", "Provider rejected the request"))[:400]
+                code = detail.get("status", exc.response.status_code)
+            except (ValueError, TypeError, AttributeError):
+                reason = "Provider returned an HTTP error"
+                code = exc.response.status_code
+            logger.warning("Gemini provider HTTP failure status=%s reason=%s", code, reason)
+            raise LocalModelError("Gemini request failed; check provider configuration and availability") from exc
+        except httpx.TimeoutException as exc:
+            logger.warning("Gemini provider request timed out")
+            raise LocalModelError("Gemini request timed out") from exc
+        except httpx.RequestError as exc:
+            logger.warning("Gemini provider network failure type=%s", type(exc).__name__)
+            raise LocalModelError("Gemini provider is unreachable") from exc
         except httpx.HTTPError as exc:
+            logger.warning("Gemini provider HTTP client failure type=%s", type(exc).__name__)
             raise LocalModelError("Gemini request failed; check provider configuration and availability") from exc
         except (ValueError, TypeError, AttributeError, IndexError) as exc:
             raise LocalModelError("Gemini returned an invalid response") from exc
